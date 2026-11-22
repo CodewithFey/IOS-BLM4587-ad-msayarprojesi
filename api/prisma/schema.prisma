@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Kullanici {
+  id            Int                 @id @default(autoincrement())
+  ad            String
+  eposta        String              @unique
+  sifre         String
+  rol           String              @default("kullanici")
+  gunlukHedef   Int                 @default(5000)
+  puan          Int                 @default(0)
+  kedi          Kedi?
+  adimKayitlari AdimKaydi[]
+  aksesuarlar   KullaniciAksesuar[]
+
+  @@map("Kullanicilar")
+}
+
+model Kedi {
+  id          Int       @id @default(autoincrement())
+  ad          String
+  ruhHali     String    @default("uykulu")
+  kullaniciId Int       @unique
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id])
+
+  @@map("Kediler")
+}
+
+model AdimKaydi {
+  id          Int       @id @default(autoincrement())
+  tarih       DateTime  @db.Date
+  adimSayisi  Int
+  kullaniciId Int
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id])
+
+  @@map("AdimKayitlari")
+}
+
+model Aksesuar {
+  id           Int                 @id @default(autoincrement())
+  ad           String
+  bolge        String
+  fiyat        Int
+  resim        String
+  kullanicilar KullaniciAksesuar[]
+
+  @@map("Aksesuarlar")
+}
+
+model KullaniciAksesuar {
+  id           Int       @id @default(autoincrement())
+  alinmaTarihi DateTime  @default(now())
+  kullaniciId  Int
+  aksesuarId   Int
+  kullanici    Kullanici @relation(fields: [kullaniciId], references: [id])
+  aksesuar     Aksesuar  @relation(fields: [aksesuarId], references: [id])
+
+  @@map("KullaniciAksesuarlari")
+}
+
+model Gorev {
+  id        Int    @id @default(autoincrement())
+  baslik    String
+  hedefAdim Int
+  odulPuani Int
+
+  @@map("Gorevler")
+}

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'duzenle_sayfasi.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -73,7 +75,7 @@ class AnaSayfa extends StatefulWidget {
 }
 
 class _AnaSayfaState extends State<AnaSayfa> {
-  final String _kediAdi = 'Pati';
+  String _kediAdi = 'Pati';
   int _adimSayisi = 0;
   int _gunlukHedef = 5000;
   final Map<String, Aksesuar> _takilanlar = {};
@@ -140,6 +142,23 @@ class _AnaSayfaState extends State<AnaSayfa> {
     });
   }
 
+  Future<void> _duzenlemeSayfasiniAc() async {
+    final Map<String, dynamic>? sonuc = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            DuzenleSayfasi(kediAdi: _kediAdi, gunlukHedef: _gunlukHedef),
+      ),
+    );
+    if (sonuc == null) return;
+
+    setState(() {
+      _kediAdi = sonuc['kediAdi'];
+      _gunlukHedef = sonuc['gunlukHedef'];
+    });
+    _mesajGoster('Bilgiler kaydedildi');
+  }
+
   Future<void> _sifirlamayiOnayla() async {
     final bool? onay = await showDialog<bool>(
       context: context,
@@ -182,6 +201,10 @@ class _AnaSayfaState extends State<AnaSayfa> {
         title: const Text('Adım Sayar'),
         backgroundColor: Colors.orange[200],
         actions: [
+          IconButton(
+            onPressed: _duzenlemeSayfasiniAc,
+            icon: const Icon(Icons.edit),
+          ),
           IconButton(
             onPressed: _adimSayisi == 0 ? null : _sifirlamayiOnayla,
             icon: const Icon(Icons.refresh),
@@ -233,7 +256,7 @@ class _AnaSayfaState extends State<AnaSayfa> {
                             '$_kediAdi: Miyav! Hadi biraz yürüyelim.',
                           );
                         },
-                        child: const Text('Patiye merhaba de'),
+                        child: const Text('Merhaba de'),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(

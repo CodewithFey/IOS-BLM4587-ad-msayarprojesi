@@ -23,3 +23,11 @@ Kedimize aksesuar takma ekledik. Baş, yüz ve boyun için ayrı aksesuarlar var
 Ayrıca api klasöründe Node.js ve Express ile Web API projesini kurduk. Şimdilik aksesuar listesini ve tek bir aksesuarı döndüren uç noktalar var, aksesuar görselleri de API üzerinden açılabiliyor. Veritabanı bağlantısı gelecek hafta eklenecek.
 
 <img src="ekran_goruntuleri/hafta3.png" width="220">
+
+## Hafta 4
+
+Kedinin adını ve günlük hedefi değiştirmek için bir form ekranı ekledik. Ana sayfadaki kalem simgesiyle açılıyor, Form ve TextFormField ile girişler kontrol ediliyor: kedinin adı boş ya da çok kısa olamıyor, günlük hedef 1000 ile 50000 adım arasında olmalı.
+
+API tarafında PostgreSQL veritabanını Prisma ile bağladık. Kullanıcılar, kediler, adım kayıtları, aksesuarlar, kullanıcı aksesuarları ve görevler tablolarını migration ile oluşturduk. Aksesuarlar ve görevler artık veritabanından geliyor.
+
+<img src="ekran_goruntuleri/hafta4.png" width="220">

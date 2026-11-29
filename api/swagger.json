@@ -1,0 +1,167 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Adım Sayar API",
+    "version": "1.0.0",
+    "description": "Adım Sayar uygulamasının aksesuar ve görev uç noktaları"
+  },
+  "servers": [
+    { "url": "http://localhost:3000" }
+  ],
+  "paths": {
+    "/api/aksesuarlar": {
+      "get": {
+        "tags": ["Aksesuarlar"],
+        "summary": "Bütün aksesuarları listeler",
+        "responses": {
+          "200": {
+            "description": "Aksesuar listesi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Aksesuar" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Aksesuarlar"],
+        "summary": "Yeni aksesuar ekler",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AksesuarGirdisi" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Aksesuar eklendi",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Aksesuar" }
+              }
+            }
+          },
+          "400": { "description": "Eksik ya da hatalı bilgi" }
+        }
+      }
+    },
+    "/api/aksesuarlar/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Aksesuarın numarası",
+          "schema": { "type": "integer" }
+        }
+      ],
+      "get": {
+        "tags": ["Aksesuarlar"],
+        "summary": "Tek bir aksesuarı getirir",
+        "responses": {
+          "200": {
+            "description": "Aksesuar",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Aksesuar" }
+              }
+            }
+          },
+          "400": { "description": "Geçersiz id" },
+          "404": { "description": "Aksesuar bulunamadı" }
+        }
+      },
+      "put": {
+        "tags": ["Aksesuarlar"],
+        "summary": "Aksesuarı günceller",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AksesuarGirdisi" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Aksesuar güncellendi",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Aksesuar" }
+              }
+            }
+          },
+          "400": { "description": "Geçersiz id ya da hatalı bilgi" },
+          "404": { "description": "Aksesuar bulunamadı" }
+        }
+      },
+      "delete": {
+        "tags": ["Aksesuarlar"],
+        "summary": "Aksesuarı siler",
+        "responses": {
+          "200": { "description": "Aksesuar silindi" },
+          "400": { "description": "Geçersiz id" },
+          "404": { "description": "Aksesuar bulunamadı" }
+        }
+      }
+    },
+    "/api/gorevler": {
+      "get": {
+        "tags": ["Görevler"],
+        "summary": "Bütün görevleri listeler",
+        "responses": {
+          "200": {
+            "description": "Görev listesi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Gorev" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Aksesuar": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "ad": { "type": "string", "example": "Parti Şapkası" },
+          "bolge": { "type": "string", "example": "bas" },
+          "fiyat": { "type": "integer", "example": 300 },
+          "resim": { "type": "string", "example": "parti_sapkasi.png" }
+        }
+      },
+      "AksesuarGirdisi": {
+        "type": "object",
+        "required": ["ad", "bolge", "fiyat", "resim"],
+        "properties": {
+          "ad": { "type": "string", "example": "Mavi Fular" },
+          "bolge": { "type": "string", "enum": ["bas", "yuz", "boyun"], "example": "boyun" },
+          "fiyat": { "type": "integer", "example": 500 },
+          "resim": { "type": "string", "example": "mavi_fular.png" }
+        }
+      },
+      "Gorev": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "baslik": { "type": "string", "example": "İlk adımlar" },
+          "hedefAdim": { "type": "integer", "example": 1000 },
+          "odulPuani": { "type": "integer", "example": 10 }
+        }
+      }
+    }
+  }
+}

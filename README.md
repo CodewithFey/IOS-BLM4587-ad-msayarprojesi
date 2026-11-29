@@ -15,12 +15,14 @@ Adım Sayar, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için Flutter il
 - Günlük hedefi butonlarla değiştirme, adım ekleme ve sıfırlama
 - Kediye baş, yüz ve boyun için aksesuar takma
 - Kedinin adını ve günlük hedefi değiştirmek için form ekranı
-- Aksesuarları ve görevleri veritabanından döndüren Web API
+- Adım geçmişi ve aksesuar listesi ekranları
+- Aksesuarları ekleyen, listeleyen, güncelleyen ve silen Web API
+- API'yi tarayıcıdan denemek için Swagger sayfası
 
 Sonraki haftalarda eklenecekler:
 
 - Kayıt olma, giriş yapma ve roller (yönetici, kullanıcı)
-- Adım geçmişi, mağaza ve profil sayfaları
+- Mağaza ve profil sayfaları
 - Telefonun sensöründen gerçek adım okuma
 - Yürüdükçe puan kazanma ve puanla kediye aksesuar alma
 - Yöneticinin aksesuar ve görevleri ekleyip düzenleyebilmesi
@@ -30,7 +32,7 @@ Sonraki haftalarda eklenecekler:
 | Bölüm | Teknoloji |
 |---|---|
 | Mobil uygulama | Flutter, Dart |
-| Web API | Node.js, Express |
+| Web API | Node.js, Express, Swagger |
 | Veritabanı | PostgreSQL, Prisma |
 
 ## Klasörler
@@ -39,9 +41,12 @@ Sonraki haftalarda eklenecekler:
 mobile/              Flutter uygulaması
   lib/main.dart          ana sayfa
   lib/duzenle_sayfasi.dart   kedi adı ve hedef formu
+  lib/gecmis_sayfasi.dart    adım geçmişi
+  lib/aksesuarlar_sayfasi.dart   aksesuar listesi
   assets/images/         kedi ve aksesuar görselleri
 api/                 Web API
   index.js               uç noktalar
+  swagger.json           Swagger belgesi
   prisma/schema.prisma   tablolar
   prisma/seed.js         başlangıç verileri
 ekran_goruntuleri/   haftalık ekran görüntüleri
@@ -72,12 +77,15 @@ npx prisma db seed
 npm start
 ```
 
-API `http://localhost:3000` adresinde çalışır.
+API `http://localhost:3000` adresinde çalışır. Uç noktalar `http://localhost:3000/api-docs` adresindeki Swagger sayfasından denenebilir.
 
 | Uç nokta | Açıklama |
 |---|---|
 | `GET /api/aksesuarlar` | Bütün aksesuarlar |
 | `GET /api/aksesuarlar/:id` | Tek bir aksesuar |
+| `POST /api/aksesuarlar` | Yeni aksesuar ekler |
+| `PUT /api/aksesuarlar/:id` | Aksesuarı günceller |
+| `DELETE /api/aksesuarlar/:id` | Aksesuarı siler |
 | `GET /api/gorevler` | Görevler |
 | `/resimler/...` | Aksesuar görselleri |
 
@@ -89,6 +97,7 @@ API `http://localhost:3000` adresinde çalışır.
 | 2 | Elif Feyza Güneş | Ekran yerleşimi, adım barı, kedinin ruh hali |
 | 3 | Yusuf Tarlak | Butonlar ve geri bildirimler, aksesuar takma, Web API |
 | 4 | Yusuf Tarlak | Form ekranı, veritabanı ve migration |
+| 5 | Elif Feyza Güneş | Adım geçmişi ve aksesuar listesi ekranları, aksesuar CRUD, Swagger |
 
 ### Hafta 1
 
@@ -122,3 +131,16 @@ API `http://localhost:3000` adresinde çalışır.
 - Aksesuarlar ve görevler artık veritabanından geliyor.
 
 <img src="ekran_goruntuleri/hafta4.png" width="220">
+
+### Hafta 5
+
+- Adım geçmişi ekranı ekledik. Son 7 günün adımları ListView ile alt alta listeleniyor, hedefe ulaşılan günler turuncu gösteriliyor ve üstte haftanın ortalaması var. Veriler şimdilik örnek, uygulama API'ye bağlanınca veritabanından gelecek.
+- Aksesuar listesi ekranı ekledik. Aksesuarlar resmi, bölgesi ve fiyatıyla ListView içinde kartlar halinde gösteriliyor.
+- İki ekran da ana sayfanın üst çubuğundaki geçmiş ve mağaza simgeleriyle açılıyor.
+- Ana sayfadaki + butonuna da formdaki gibi 50000 adım sınırı ekledik.
+- API'ye aksesuar ekleme (POST), güncelleme (PUT) ve silme (DELETE) uç noktalarını ekledik. Gönderilen bilgiler kontrol ediliyor: ad ve resim boş olamıyor, bölge bas, yuz ya da boyun olmalı, fiyat 0 ya da daha büyük bir tam sayı olmalı. Hatalı bilgide 400, bulunamayan aksesuarda 404 dönüyor.
+- Swagger ile API belgesi hazırladık. `/api-docs` adresinden bütün uç noktalar görülüp denenebiliyor.
+
+<img src="ekran_goruntuleri/hafta5_gecmis.png" width="220"> <img src="ekran_goruntuleri/hafta5_aksesuarlar.png" width="220">
+
+<img src="ekran_goruntuleri/hafta5_swagger.png" width="600">

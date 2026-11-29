@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'aksesuarlar_sayfasi.dart';
 import 'duzenle_sayfasi.dart';
+import 'gecmis_sayfasi.dart';
 
 void main() {
   runApp(const MyApp());
@@ -26,12 +28,14 @@ class Aksesuar {
     required this.bolge,
     required this.resim,
     required this.ikon,
+    required this.fiyat,
   });
 
   final String ad;
   final String bolge;
   final String resim;
   final String ikon;
+  final int fiyat;
 }
 
 const List<Aksesuar> aksesuarlar = [
@@ -40,30 +44,35 @@ const List<Aksesuar> aksesuarlar = [
     bolge: 'bas',
     resim: 'assets/images/aksesuar_parti_sapkasi.png',
     ikon: 'assets/images/ikon_parti_sapkasi.png',
+    fiyat: 300,
   ),
   Aksesuar(
     ad: 'Uyku Şapkası',
     bolge: 'bas',
     resim: 'assets/images/aksesuar_uyku_sapkasi.png',
     ikon: 'assets/images/ikon_uyku_sapkasi.png',
+    fiyat: 120,
   ),
   Aksesuar(
     ad: 'Çiçek Taç',
     bolge: 'bas',
     resim: 'assets/images/aksesuar_cicek_tac.png',
     ikon: 'assets/images/ikon_cicek_tac.png',
+    fiyat: 250,
   ),
   Aksesuar(
     ad: 'Gözlük',
     bolge: 'yuz',
     resim: 'assets/images/aksesuar_gozluk.png',
     ikon: 'assets/images/ikon_gozluk.png',
+    fiyat: 400,
   ),
   Aksesuar(
     ad: 'Kırmızı Fular',
     bolge: 'boyun',
     resim: 'assets/images/aksesuar_kirmizi_fular.png',
     ikon: 'assets/images/ikon_kirmizi_fular.png',
+    fiyat: 700,
   ),
 ];
 
@@ -107,6 +116,10 @@ class _AnaSayfaState extends State<AnaSayfa> {
   }
 
   void _hedefiArttir() {
+    if (_gunlukHedef >= 50000) {
+      _mesajGoster('Günlük hedef 50000 adımdan fazla olamaz');
+      return;
+    }
     setState(() {
       _gunlukHedef = _gunlukHedef + 500;
     });
@@ -201,6 +214,29 @@ class _AnaSayfaState extends State<AnaSayfa> {
         title: const Text('Adım Sayar'),
         backgroundColor: Colors.orange[200],
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      GecmisSayfasi(gunlukHedef: _gunlukHedef),
+                ),
+              );
+            },
+            icon: const Icon(Icons.history),
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AksesuarlarSayfasi(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.storefront),
+          ),
           IconButton(
             onPressed: _duzenlemeSayfasiniAc,
             icon: const Icon(Icons.edit),

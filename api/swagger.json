@@ -3,15 +3,112 @@
   "info": {
     "title": "Adım Sayar API",
     "version": "1.0.0",
-    "description": "Adım Sayar uygulamasının aksesuar ve görev uç noktaları"
+    "description": "Adım Sayar uygulamasının kullanıcı, aksesuar ve görev uç noktaları. Aksesuar ekleme, güncelleme ve silme için yönetici olarak giriş yapıp Authorize ile token girilmeli."
   },
   "servers": [
-    { "url": "http://localhost:3000" }
+    {
+      "url": "http://localhost:3000"
+    }
   ],
   "paths": {
+    "/api/kayit": {
+      "post": {
+        "tags": [
+          "Kullanıcı"
+        ],
+        "summary": "Yeni kullanıcı kaydeder",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KayitGirdisi"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kayıt oluşturuldu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kullanici"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eksik ya da hatalı bilgi"
+          },
+          "409": {
+            "description": "Bu e-posta zaten kayıtlı"
+          }
+        }
+      }
+    },
+    "/api/giris": {
+      "post": {
+        "tags": [
+          "Kullanıcı"
+        ],
+        "summary": "Giriş yapar ve JWT token döndürür",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GirisGirdisi"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Giriş başarılı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GirisCevabi"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E-posta ve şifre gerekli"
+          },
+          "401": {
+            "description": "E-posta ya da şifre yanlış"
+          }
+        }
+      }
+    },
+    "/api/profil": {
+      "get": {
+        "tags": [
+          "Kullanıcı"
+        ],
+        "summary": "Giriş yapan kullanıcının bilgilerini getirir",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kullanıcı bilgileri"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          }
+        }
+      }
+    },
     "/api/aksesuarlar": {
       "get": {
-        "tags": ["Aksesuarlar"],
+        "tags": [
+          "Aksesuarlar"
+        ],
         "summary": "Bütün aksesuarları listeler",
         "responses": {
           "200": {
@@ -20,7 +117,9 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/Aksesuar" }
+                  "items": {
+                    "$ref": "#/components/schemas/Aksesuar"
+                  }
                 }
               }
             }
@@ -28,13 +127,17 @@
         }
       },
       "post": {
-        "tags": ["Aksesuarlar"],
-        "summary": "Yeni aksesuar ekler",
+        "tags": [
+          "Aksesuarlar"
+        ],
+        "summary": "Yeni aksesuar ekler (yönetici)",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/AksesuarGirdisi" }
+              "schema": {
+                "$ref": "#/components/schemas/AksesuarGirdisi"
+              }
             }
           }
         },
@@ -43,12 +146,27 @@
             "description": "Aksesuar eklendi",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Aksesuar" }
+                "schema": {
+                  "$ref": "#/components/schemas/Aksesuar"
+                }
               }
             }
           },
-          "400": { "description": "Eksik ya da hatalı bilgi" }
-        }
+          "400": {
+            "description": "Eksik ya da hatalı bilgi"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          },
+          "403": {
+            "description": "Yönetici değil"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/aksesuarlar/{id}": {
@@ -58,33 +176,47 @@
           "in": "path",
           "required": true,
           "description": "Aksesuarın numarası",
-          "schema": { "type": "integer" }
+          "schema": {
+            "type": "integer"
+          }
         }
       ],
       "get": {
-        "tags": ["Aksesuarlar"],
+        "tags": [
+          "Aksesuarlar"
+        ],
         "summary": "Tek bir aksesuarı getirir",
         "responses": {
           "200": {
             "description": "Aksesuar",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Aksesuar" }
+                "schema": {
+                  "$ref": "#/components/schemas/Aksesuar"
+                }
               }
             }
           },
-          "400": { "description": "Geçersiz id" },
-          "404": { "description": "Aksesuar bulunamadı" }
+          "400": {
+            "description": "Geçersiz id"
+          },
+          "404": {
+            "description": "Aksesuar bulunamadı"
+          }
         }
       },
       "put": {
-        "tags": ["Aksesuarlar"],
-        "summary": "Aksesuarı günceller",
+        "tags": [
+          "Aksesuarlar"
+        ],
+        "summary": "Aksesuarı günceller (yönetici)",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/AksesuarGirdisi" }
+              "schema": {
+                "$ref": "#/components/schemas/AksesuarGirdisi"
+              }
             }
           }
         },
@@ -93,27 +225,65 @@
             "description": "Aksesuar güncellendi",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Aksesuar" }
+                "schema": {
+                  "$ref": "#/components/schemas/Aksesuar"
+                }
               }
             }
           },
-          "400": { "description": "Geçersiz id ya da hatalı bilgi" },
-          "404": { "description": "Aksesuar bulunamadı" }
-        }
+          "400": {
+            "description": "Geçersiz id ya da hatalı bilgi"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          },
+          "403": {
+            "description": "Yönetici değil"
+          },
+          "404": {
+            "description": "Aksesuar bulunamadı"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "delete": {
-        "tags": ["Aksesuarlar"],
-        "summary": "Aksesuarı siler",
+        "tags": [
+          "Aksesuarlar"
+        ],
+        "summary": "Aksesuarı siler (yönetici)",
         "responses": {
-          "200": { "description": "Aksesuar silindi" },
-          "400": { "description": "Geçersiz id" },
-          "404": { "description": "Aksesuar bulunamadı" }
-        }
+          "200": {
+            "description": "Aksesuar silindi"
+          },
+          "400": {
+            "description": "Geçersiz id"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          },
+          "403": {
+            "description": "Yönetici değil"
+          },
+          "404": {
+            "description": "Aksesuar bulunamadı"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/gorevler": {
       "get": {
-        "tags": ["Görevler"],
+        "tags": [
+          "Görevler"
+        ],
         "summary": "Bütün görevleri listeler",
         "responses": {
           "200": {
@@ -122,7 +292,9 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/Gorev" }
+                  "items": {
+                    "$ref": "#/components/schemas/Gorev"
+                  }
                 }
               }
             }
@@ -136,31 +308,159 @@
       "Aksesuar": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer", "example": 1 },
-          "ad": { "type": "string", "example": "Parti Şapkası" },
-          "bolge": { "type": "string", "example": "bas" },
-          "fiyat": { "type": "integer", "example": 300 },
-          "resim": { "type": "string", "example": "parti_sapkasi.png" }
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "ad": {
+            "type": "string",
+            "example": "Parti Şapkası"
+          },
+          "bolge": {
+            "type": "string",
+            "example": "bas"
+          },
+          "fiyat": {
+            "type": "integer",
+            "example": 300
+          },
+          "resim": {
+            "type": "string",
+            "example": "parti_sapkasi.png"
+          }
         }
       },
       "AksesuarGirdisi": {
         "type": "object",
-        "required": ["ad", "bolge", "fiyat", "resim"],
+        "required": [
+          "ad",
+          "bolge",
+          "fiyat",
+          "resim"
+        ],
         "properties": {
-          "ad": { "type": "string", "example": "Mavi Fular" },
-          "bolge": { "type": "string", "enum": ["bas", "yuz", "boyun"], "example": "boyun" },
-          "fiyat": { "type": "integer", "example": 500 },
-          "resim": { "type": "string", "example": "mavi_fular.png" }
+          "ad": {
+            "type": "string",
+            "example": "Mavi Fular"
+          },
+          "bolge": {
+            "type": "string",
+            "enum": [
+              "bas",
+              "yuz",
+              "boyun"
+            ],
+            "example": "boyun"
+          },
+          "fiyat": {
+            "type": "integer",
+            "example": 500
+          },
+          "resim": {
+            "type": "string",
+            "example": "mavi_fular.png"
+          }
         }
       },
       "Gorev": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer", "example": 1 },
-          "baslik": { "type": "string", "example": "İlk adımlar" },
-          "hedefAdim": { "type": "integer", "example": 1000 },
-          "odulPuani": { "type": "integer", "example": 10 }
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "baslik": {
+            "type": "string",
+            "example": "İlk adımlar"
+          },
+          "hedefAdim": {
+            "type": "integer",
+            "example": 1000
+          },
+          "odulPuani": {
+            "type": "integer",
+            "example": 10
+          }
         }
+      },
+      "KayitGirdisi": {
+        "type": "object",
+        "required": [
+          "ad",
+          "eposta",
+          "sifre"
+        ],
+        "properties": {
+          "ad": {
+            "type": "string",
+            "example": "Elif"
+          },
+          "eposta": {
+            "type": "string",
+            "example": "elif@ornek.com"
+          },
+          "sifre": {
+            "type": "string",
+            "example": "elif123"
+          }
+        }
+      },
+      "GirisGirdisi": {
+        "type": "object",
+        "required": [
+          "eposta",
+          "sifre"
+        ],
+        "properties": {
+          "eposta": {
+            "type": "string",
+            "example": "yonetici@adimsayar.com"
+          },
+          "sifre": {
+            "type": "string",
+            "example": "yonetici123"
+          }
+        }
+      },
+      "Kullanici": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 2
+          },
+          "ad": {
+            "type": "string",
+            "example": "Elif"
+          },
+          "eposta": {
+            "type": "string",
+            "example": "elif@ornek.com"
+          },
+          "rol": {
+            "type": "string",
+            "example": "kullanici"
+          }
+        }
+      },
+      "GirisCevabi": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIs..."
+          },
+          "kullanici": {
+            "$ref": "#/components/schemas/Kullanici"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }

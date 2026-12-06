@@ -1,15 +1,42 @@
+process.loadEnvFile();
+
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const swaggerUi = require('swagger-ui-express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const swaggerBelgesi = require('./swagger.json');
 
 const app = express();
 const prisma = new PrismaClient();
 const port = 3000;
+const gizliAnahtar = process.env.JWT_GIZLI_ANAHTAR;
 
 app.use(express.json());
 app.use('/resimler', express.static('public/resimler'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerBelgesi));
+
+function girisKontrol(req, res, next) {
+  const baslik = req.headers.authorization;
+  if (!baslik || !baslik.startsWith('Bearer ')) {
+    return res.status(401).json({ mesaj: 'Önce giriş yapmalısın' });
+  }
+
+  const token = baslik.split(' ')[1];
+  try {
+    req.kullanici = jwt.verify(token, gizliAnahtar);
+    next();
+  } catch (hata) {
+    return res.status(401).json({ mesaj: 'Token geçersiz ya da süresi dolmuş' });
+  }
+}
+
+function yoneticiKontrol(req, res, next) {
+  if (req.kullanici.rol !== 'yonetici') {
+    return res.status(403).json({ mesaj: 'Bu işlem için yönetici olmalısın' });
+  }
+  next();
+}
 
 function aksesuarKontrol(veri) {
   if (!veri) {
@@ -32,6 +59,103 @@ function aksesuarKontrol(veri) {
 
 app.get('/', (req, res) => {
   res.send('Adım Sayar API çalışıyor');
+});
+
+app.post('/api/kayit', async (req, res) => {
+  const { ad, eposta, sifre } = req.body || {};
+
+  if (typeof ad !== 'string' || ad.trim().length < 2) {
+    return res.status(400).json({ mesaj: 'Ad en az 2 harf olmalı' });
+  }
+  if (typeof eposta !== 'string' || !eposta.includes('@')) {
+    return res.status(400).json({ mesaj: 'Geçerli bir e-posta yaz' });
+  }
+  if (typeof sifre !== 'string' || sifre.length < 6) {
+    return res.status(400).json({ mesaj: 'Şifre en az 6 karakter olmalı' });
+  }
+
+  const kayitliKullanici = await prisma.kullanici.findUnique({
+    where: { eposta: eposta },
+  });
+  if (kayitliKullanici) {
+    return res.status(409).json({ mesaj: 'Bu e-posta ile kayıtlı bir kullanıcı var' });
+  }
+
+  const sifreHash = await bcrypt.hash(sifre, 10);
+
+  const yeniKullanici = await prisma.kullanici.create({
+    data: {
+      ad: ad.trim(),
+      eposta: eposta,
+      sifre: sifreHash,
+      kedi: {
+        create: { ad: 'Pati' },
+      },
+    },
+  });
+
+  res.status(201).json({
+    id: yeniKullanici.id,
+    ad: yeniKullanici.ad,
+    eposta: yeniKullanici.eposta,
+    rol: yeniKullanici.rol,
+  });
+});
+
+app.post('/api/giris', async (req, res) => {
+  const { eposta, sifre } = req.body || {};
+
+  if (!eposta || !sifre) {
+    return res.status(400).json({ mesaj: 'E-posta ve şifre gerekli' });
+  }
+
+  const kullanici = await prisma.kullanici.findUnique({
+    where: { eposta: eposta },
+  });
+  if (!kullanici) {
+    return res.status(401).json({ mesaj: 'E-posta ya da şifre yanlış' });
+  }
+
+  const sifreDogru = await bcrypt.compare(sifre, kullanici.sifre);
+  if (!sifreDogru) {
+    return res.status(401).json({ mesaj: 'E-posta ya da şifre yanlış' });
+  }
+
+  const token = jwt.sign(
+    { id: kullanici.id, rol: kullanici.rol },
+    gizliAnahtar,
+    { expiresIn: '1d' },
+  );
+
+  res.json({
+    token: token,
+    kullanici: {
+      id: kullanici.id,
+      ad: kullanici.ad,
+      eposta: kullanici.eposta,
+      rol: kullanici.rol,
+    },
+  });
+});
+
+app.get('/api/profil', girisKontrol, async (req, res) => {
+  const kullanici = await prisma.kullanici.findUnique({
+    where: { id: req.kullanici.id },
+    include: { kedi: true },
+  });
+  if (!kullanici) {
+    return res.status(404).json({ mesaj: 'Kullanıcı bulunamadı' });
+  }
+
+  res.json({
+    id: kullanici.id,
+    ad: kullanici.ad,
+    eposta: kullanici.eposta,
+    rol: kullanici.rol,
+    gunlukHedef: kullanici.gunlukHedef,
+    puan: kullanici.puan,
+    kedi: kullanici.kedi,
+  });
 });
 
 app.get('/api/aksesuarlar', async (req, res) => {
@@ -58,7 +182,7 @@ app.get('/api/aksesuarlar/:id', async (req, res) => {
   res.json(aksesuar);
 });
 
-app.post('/api/aksesuarlar', async (req, res) => {
+app.post('/api/aksesuarlar', girisKontrol, yoneticiKontrol, async (req, res) => {
   const hata = aksesuarKontrol(req.body);
   if (hata) {
     return res.status(400).json({ mesaj: hata });
@@ -76,7 +200,7 @@ app.post('/api/aksesuarlar', async (req, res) => {
   res.status(201).json(yeniAksesuar);
 });
 
-app.put('/api/aksesuarlar/:id', async (req, res) => {
+app.put('/api/aksesuarlar/:id', girisKontrol, yoneticiKontrol, async (req, res) => {
   const id = Number(req.params.id);
   if (Number.isNaN(id)) {
     return res.status(400).json({ mesaj: 'Geçersiz id' });
@@ -107,7 +231,7 @@ app.put('/api/aksesuarlar/:id', async (req, res) => {
   res.json(guncelAksesuar);
 });
 
-app.delete('/api/aksesuarlar/:id', async (req, res) => {
+app.delete('/api/aksesuarlar/:id', girisKontrol, yoneticiKontrol, async (req, res) => {
   const id = Number(req.params.id);
   if (Number.isNaN(id)) {
     return res.status(400).json({ mesaj: 'Geçersiz id' });

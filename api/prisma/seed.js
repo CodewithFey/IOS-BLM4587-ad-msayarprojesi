@@ -1,8 +1,24 @@
 const { PrismaClient } = require('@prisma/client');
+const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const yonetici = await prisma.kullanici.findUnique({
+    where: { eposta: 'yonetici@adimsayar.com' },
+  });
+  if (!yonetici) {
+    await prisma.kullanici.create({
+      data: {
+        ad: 'Yönetici',
+        eposta: 'yonetici@adimsayar.com',
+        sifre: await bcrypt.hash('yonetici123', 10),
+        rol: 'yonetici',
+        kedi: { create: { ad: 'Pati' } },
+      },
+    });
+  }
+
   const aksesuarSayisi = await prisma.aksesuar.count();
   if (aksesuarSayisi === 0) {
     await prisma.aksesuar.createMany({

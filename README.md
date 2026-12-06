@@ -16,14 +16,15 @@ Adım Sayar, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için Flutter il
 - Günlük hedefi butonlarla değiştirme, adım ekleme ve sıfırlama
 - Kediye baş, yüz ve boyun için aksesuar takma
 - Kedinin adını ve günlük hedefi değiştirmek için form ekranı
-- Adım geçmişi ve aksesuar listesi ekranları
+- Adım geçmişi ve mağaza ekranları
+- Giriş, kayıt ve profil ekranları
 - Aksesuarları ekleyen, listeleyen, güncelleyen ve silen Web API
+- API'de JWT ile giriş, şifrelerin hash'lenmesi ve roller (yönetici, kullanıcı)
 - API'yi tarayıcıdan denemek için Swagger sayfası
 
 Sonraki haftalarda eklenecekler:
 
-- Kayıt olma, giriş yapma ve roller (yönetici, kullanıcı)
-- Mağaza ve profil sayfaları
+- Uygulamanın API'ye bağlanması, alt menü ve yan menü
 - Telefonun sensöründen gerçek adım okuma
 - Yürüdükçe puan kazanma ve puanla kediye aksesuar alma
 - Yöneticinin aksesuar ve görevleri ekleyip düzenleyebilmesi
@@ -33,7 +34,7 @@ Sonraki haftalarda eklenecekler:
 | Bölüm | Teknoloji |
 |---|---|
 | Mobil uygulama | Flutter, Dart |
-| Web API | Node.js, Express, Swagger |
+| Web API | Node.js, Express, Swagger, JWT (jsonwebtoken), bcryptjs |
 | Veritabanı | PostgreSQL, Prisma |
 
 ## Klasörler
@@ -41,9 +42,12 @@ Sonraki haftalarda eklenecekler:
 ```
 mobile/              Flutter uygulaması
   lib/main.dart          ana sayfa
+  lib/giris_sayfasi.dart     giriş ekranı
+  lib/kayit_sayfasi.dart     kayıt ekranı
+  lib/profil_sayfasi.dart    profil ekranı
   lib/duzenle_sayfasi.dart   kedi adı ve hedef formu
   lib/gecmis_sayfasi.dart    adım geçmişi
-  lib/aksesuarlar_sayfasi.dart   aksesuar listesi
+  lib/aksesuarlar_sayfasi.dart   mağaza (aksesuar listesi)
   assets/images/         kedi ve aksesuar görselleri
 api/                 Web API
   index.js               uç noktalar
@@ -70,7 +74,7 @@ cd api
 npm install
 ```
 
-`.env.ornek` dosyasını `.env` adıyla kopyalayıp içine kendi PostgreSQL şifrenizi yazın. Sonra:
+`.env.ornek` dosyasını `.env` adıyla kopyalayıp içine kendi PostgreSQL şifrenizi ve JWT için uzun, rastgele bir gizli anahtar yazın. Sonra:
 
 ```
 npx prisma migrate deploy
@@ -80,15 +84,20 @@ npm start
 
 API `http://localhost:3000` adresinde çalışır. Uç noktalar `http://localhost:3000/api-docs` adresindeki Swagger sayfasından denenebilir.
 
-| Uç nokta | Açıklama |
-|---|---|
-| `GET /api/aksesuarlar` | Bütün aksesuarlar |
-| `GET /api/aksesuarlar/:id` | Tek bir aksesuar |
-| `POST /api/aksesuarlar` | Yeni aksesuar ekler |
-| `PUT /api/aksesuarlar/:id` | Aksesuarı günceller |
-| `DELETE /api/aksesuarlar/:id` | Aksesuarı siler |
-| `GET /api/gorevler` | Görevler |
-| `/resimler/...` | Aksesuar görselleri |
+| Uç nokta | Açıklama | Kimler |
+|---|---|---|
+| `POST /api/kayit` | Yeni kullanıcı kaydeder | Herkes |
+| `POST /api/giris` | Giriş yapar, JWT token döndürür | Herkes |
+| `GET /api/profil` | Giriş yapan kullanıcının bilgileri | Giriş yapan |
+| `GET /api/aksesuarlar` | Bütün aksesuarlar | Herkes |
+| `GET /api/aksesuarlar/:id` | Tek bir aksesuar | Herkes |
+| `POST /api/aksesuarlar` | Yeni aksesuar ekler | Yönetici |
+| `PUT /api/aksesuarlar/:id` | Aksesuarı günceller | Yönetici |
+| `DELETE /api/aksesuarlar/:id` | Aksesuarı siler | Yönetici |
+| `GET /api/gorevler` | Görevler | Herkes |
+| `/resimler/...` | Aksesuar görselleri | Herkes |
+
+Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com` / `yonetici123`. Swagger'da önce bu hesapla giriş yapıp dönen token'ı **Authorize** butonuna yazınca yönetici işlemleri denenebiliyor.
 
 ## Haftalık ilerleme
 
@@ -99,6 +108,7 @@ API `http://localhost:3000` adresinde çalışır. Uç noktalar `http://localhos
 | 3 | Yusuf Tarlak | Butonlar ve geri bildirimler, aksesuar takma, Web API |
 | 4 | Yusuf Tarlak | Form ekranı, veritabanı ve migration |
 | 5 | Elif Feyza Güneş | Adım geçmişi ve aksesuar listesi ekranları, aksesuar CRUD, Swagger |
+| 6 | Elif Feyza Güneş | Giriş, kayıt ve profil ekranları, sayfalar arası geçiş, JWT ve roller |
 
 ### Hafta 1
 
@@ -145,3 +155,18 @@ API `http://localhost:3000` adresinde çalışır. Uç noktalar `http://localhos
 <img src="ekran_goruntuleri/hafta5_gecmis.png" width="220"> <img src="ekran_goruntuleri/hafta5_aksesuarlar.png" width="220">
 
 <img src="ekran_goruntuleri/hafta5_swagger.png" width="600">
+
+### Hafta 6
+
+- Giriş ve kayıt ekranlarını ekledik. Uygulama artık giriş ekranıyla açılıyor. E-posta, şifre ve şifre tekrarı Form ve validator ile kontrol ediliyor, şifre alanı gizli yazılıyor ve göz simgesiyle gösterilebiliyor.
+- Sayfalar arası geçişleri düzenledik. Giriş yapınca Navigator.pushReplacement ile ana sayfaya geçiliyor, böylece geri tuşu giriş ekranına dönmüyor. Kayıt ekranı Navigator.pop ile e-postayı giriş ekranına geri gönderiyor.
+- Profil ekranı ekledik. Kedinin adı, e-posta, günlük hedef ve rol gösteriliyor. Çıkış yapınca Navigator.pushAndRemoveUntil ile bütün sayfalar kapanıp giriş ekranına dönülüyor.
+- Ana sayfanın üst çubuğunda geçmiş, mağaza ve profil simgeleri var. Aksesuar listesi ekranının adı Mağaza oldu.
+- API'ye kayıt ve giriş uç noktalarını ekledik. Şifreler bcryptjs ile hash'lenip saklanıyor, giriş yapınca jsonwebtoken ile 1 gün geçerli bir JWT token veriliyor. Kayıt olan kullanıcıya Pati adında bir kedi de oluşturuluyor.
+- Rolleri ekledik. Aksesuar ekleme, güncelleme ve silme artık sadece yönetici rolündeki kullanıcılar tarafından yapılabiliyor. Token yoksa 401, yönetici değilse 403 dönüyor. Giriş yapan kullanıcı /api/profil ile kendi bilgilerini görebiliyor.
+- Swagger'a kullanıcı uç noktalarını ve token girmek için Authorize butonunu ekledik.
+- Mobil uygulamadaki giriş şimdilik sadece ekranlar arası geçişi gösteriyor, API'ye 7. haftada bağlanacak.
+
+<img src="ekran_goruntuleri/hafta6_giris.png" width="220"> <img src="ekran_goruntuleri/hafta6_kayit.png" width="220"> <img src="ekran_goruntuleri/hafta6_profil.png" width="220">
+
+<img src="ekran_goruntuleri/hafta6_swagger.png" width="600">

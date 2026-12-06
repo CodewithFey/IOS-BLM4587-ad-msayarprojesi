@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'aksesuarlar_sayfasi.dart';
 import 'duzenle_sayfasi.dart';
 import 'gecmis_sayfasi.dart';
+import 'giris_sayfasi.dart';
+import 'profil_sayfasi.dart';
 
 void main() {
   runApp(const MyApp());
@@ -17,7 +19,7 @@ class MyApp extends StatelessWidget {
       title: 'Adım Sayar',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.orange),
-      home: const AnaSayfa(),
+      home: const GirisSayfasi(),
     );
   }
 }
@@ -77,7 +79,9 @@ const List<Aksesuar> aksesuarlar = [
 ];
 
 class AnaSayfa extends StatefulWidget {
-  const AnaSayfa({super.key});
+  const AnaSayfa({super.key, required this.eposta});
+
+  final String eposta;
 
   @override
   State<AnaSayfa> createState() => _AnaSayfaState();
@@ -236,6 +240,21 @@ class _AnaSayfaState extends State<AnaSayfa> {
               );
             },
             icon: const Icon(Icons.storefront),
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ProfilSayfasi(
+                    eposta: widget.eposta,
+                    kediAdi: _kediAdi,
+                    gunlukHedef: _gunlukHedef,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.person),
           ),
           IconButton(
             onPressed: _duzenlemeSayfasiniAc,

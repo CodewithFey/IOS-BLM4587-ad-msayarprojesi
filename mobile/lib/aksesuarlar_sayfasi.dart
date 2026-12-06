@@ -19,7 +19,7 @@ class AksesuarlarSayfasi extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Aksesuarlar'),
+        title: const Text('Mağaza'),
         backgroundColor: Colors.orange[200],
       ),
       body: ListView.builder(

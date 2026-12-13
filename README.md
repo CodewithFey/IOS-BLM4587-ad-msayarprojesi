@@ -5,7 +5,7 @@ https://drive.google.com/drive/folders/1zSl2M00bTJASomJb_jMOkBy8AcSfY7Ns
 
 Adım Sayar, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için Flutter ile geliştirdiğimiz dönem projesi. Günlük yürüyüşü daha eğlenceli hale getirmek için sanal kedi temalı bir adım sayar. Kullanıcının bir kedisi var ve kedinin ruh hali atılan adımlara göre değişiyor. Hedefe yaklaştıkça kedi mutlu oluyor.
 
-<img src="ekran_goruntuleri/hafta4.png" width="220">
+<img src="ekran_goruntuleri/hafta7_ana.png" width="220">
 
 ## Özellikler
 
@@ -18,13 +18,14 @@ Adım Sayar, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için Flutter il
 - Kedinin adını ve günlük hedefi değiştirmek için form ekranı
 - Adım geçmişi ve mağaza ekranları
 - Giriş, kayıt ve profil ekranları
+- Alt menü (NavigationBar) ve yan menü (Drawer)
+- Uygulamanın API'ye bağlanması: giriş, kayıt, profil ve mağaza API'den çalışıyor, giriş bilgisi telefonda saklanıyor
 - Aksesuarları ekleyen, listeleyen, güncelleyen ve silen Web API
 - API'de JWT ile giriş, şifrelerin hash'lenmesi ve roller (yönetici, kullanıcı)
 - API'yi tarayıcıdan denemek için Swagger sayfası
 
 Sonraki haftalarda eklenecekler:
 
-- Uygulamanın API'ye bağlanması, alt menü ve yan menü
 - Telefonun sensöründen gerçek adım okuma
 - Yürüdükçe puan kazanma ve puanla kediye aksesuar alma
 - Yöneticinin aksesuar ve görevleri ekleyip düzenleyebilmesi
@@ -33,7 +34,7 @@ Sonraki haftalarda eklenecekler:
 
 | Bölüm | Teknoloji |
 |---|---|
-| Mobil uygulama | Flutter, Dart |
+| Mobil uygulama | Flutter, Dart, http, shared_preferences |
 | Web API | Node.js, Express, Swagger, JWT (jsonwebtoken), bcryptjs |
 | Veritabanı | PostgreSQL, Prisma |
 
@@ -41,7 +42,9 @@ Sonraki haftalarda eklenecekler:
 
 ```
 mobile/              Flutter uygulaması
-  lib/main.dart          ana sayfa
+  lib/main.dart          uygulamanın başlangıcı ve ana sayfa
+  lib/iskelet.dart       alt menü ve yan menü
+  lib/api_servisi.dart   API'ye istek atan fonksiyonlar
   lib/giris_sayfasi.dart     giriş ekranı
   lib/kayit_sayfasi.dart     kayıt ekranı
   lib/profil_sayfasi.dart    profil ekranı
@@ -82,7 +85,7 @@ npx prisma db seed
 npm start
 ```
 
-API `http://localhost:3000` adresinde çalışır. Uç noktalar `http://localhost:3000/api-docs` adresindeki Swagger sayfasından denenebilir.
+API `http://localhost:3000` adresinde çalışır. Mobil uygulama Android emülatöründe API'ye `http://10.0.2.2:3000` adresinden bağlanır, bu yüzden uygulamayı açmadan önce API çalışıyor olmalı. Uç noktalar `http://localhost:3000/api-docs` adresindeki Swagger sayfasından denenebilir.
 
 | Uç nokta | Açıklama | Kimler |
 |---|---|---|
@@ -109,6 +112,7 @@ Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com`
 | 4 | Yusuf Tarlak | Form ekranı, veritabanı ve migration |
 | 5 | Elif Feyza Güneş | Adım geçmişi ve aksesuar listesi ekranları, aksesuar CRUD, Swagger |
 | 6 | Elif Feyza Güneş | Giriş, kayıt ve profil ekranları, sayfalar arası geçiş, JWT ve roller |
+| 7 | Yusuf Tarlak | Alt menü ve yan menü, uygulamanın API'ye bağlanması, girişin saklanması |
 
 ### Hafta 1
 
@@ -170,3 +174,13 @@ Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com`
 <img src="ekran_goruntuleri/hafta6_giris.png" width="220"> <img src="ekran_goruntuleri/hafta6_kayit.png" width="220"> <img src="ekran_goruntuleri/hafta6_profil.png" width="220">
 
 <img src="ekran_goruntuleri/hafta6_swagger.png" width="600">
+
+### Hafta 7
+
+- Uygulamaya bir iskelet ekledik. Altta NavigationBar ile Ana Sayfa, Geçmiş, Mağaza ve Profil sekmeleri var. Soldaki menü simgesiyle açılan Drawer'da da bu sayfalar, Hakkında ve Çıkış yap var. Sekmeler IndexedStack içinde durduğu için sekme değişince ana sayfadaki adımlar kaybolmuyor.
+- Uygulamayı API'ye bağladık. İstekleri http paketiyle atıyoruz, hepsi api_servisi.dart dosyasında. Giriş ve kayıt artık API'den kontrol ediliyor, yanlış şifre ya da kayıtlı e-posta gibi hatalarda API'nin mesajı SnackBar ile gösteriliyor. İstek sürerken butonda yükleniyor simgesi dönüyor.
+- Giriş yapınca gelen JWT token'ı shared_preferences ile telefonda saklıyoruz. Uygulama açılırken token varsa doğrudan ana sayfa açılıyor, çıkış yapınca token siliniyor.
+- Profil ekranı bilgileri token ile /api/profil'den alıyor. Mağaza ekranı da aksesuarları ve resimlerini /api/aksesuarlar'dan getiriyor. İkisinde de FutureBuilder kullandık; yüklenirken bekleme simgesi, hata olursa Tekrar dene butonu çıkıyor.
+- Android'de uygulamanın internete çıkabilmesi için AndroidManifest.xml'e INTERNET izni ekledik.
+
+<img src="ekran_goruntuleri/hafta7_ana.png" width="220"> <img src="ekran_goruntuleri/hafta7_menu.png" width="220"> <img src="ekran_goruntuleri/hafta7_profil.png" width="220">

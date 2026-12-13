@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'api_servisi.dart';
+import 'iskelet.dart';
 import 'kayit_sayfasi.dart';
-import 'main.dart';
 
 class GirisSayfasi extends StatefulWidget {
   const GirisSayfasi({super.key});
@@ -15,6 +16,7 @@ class _GirisSayfasiState extends State<GirisSayfasi> {
   final _epostaController = TextEditingController();
   final _sifreController = TextEditingController();
   bool _sifreGizli = true;
+  bool _yukleniyor = false;
 
   @override
   void dispose() {
@@ -23,14 +25,29 @@ class _GirisSayfasiState extends State<GirisSayfasi> {
     super.dispose();
   }
 
-  void _girisYap() {
+  Future<void> _girisYap() async {
     if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _yukleniyor = true;
+    });
+    final String? hata = await girisYap(
+      _epostaController.text.trim(),
+      _sifreController.text,
+    );
+    if (!mounted) return;
+    setState(() {
+      _yukleniyor = false;
+    });
+
+    if (hata != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hata)));
+      return;
+    }
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (context) => AnaSayfa(eposta: _epostaController.text.trim()),
-      ),
+      MaterialPageRoute(builder: (context) => const Iskelet()),
     );
   }
 
@@ -119,8 +136,14 @@ class _GirisSayfasiState extends State<GirisSayfasi> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: _girisYap,
-                    child: const Text('Giriş yap'),
+                    onPressed: _yukleniyor ? null : _girisYap,
+                    child: _yukleniyor
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Giriş yap'),
                   ),
                 ),
                 const SizedBox(height: 8),

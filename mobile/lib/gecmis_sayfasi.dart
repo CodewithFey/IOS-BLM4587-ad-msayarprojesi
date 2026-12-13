@@ -46,6 +46,10 @@ class GecmisSayfasi extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => Scaffold.of(context).openDrawer(),
+          icon: const Icon(Icons.menu),
+        ),
         title: const Text('Adım Geçmişi'),
         backgroundColor: Colors.orange[200],
       ),

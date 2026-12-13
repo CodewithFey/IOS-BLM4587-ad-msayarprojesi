@@ -1,95 +1,153 @@
 import 'package:flutter/material.dart';
 
+import 'api_servisi.dart';
 import 'giris_sayfasi.dart';
 
-class ProfilSayfasi extends StatelessWidget {
-  const ProfilSayfasi({
-    super.key,
-    required this.eposta,
-    required this.kediAdi,
-    required this.gunlukHedef,
-  });
+Future<void> cikisYap(BuildContext context) async {
+  final bool? onay = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Çıkış yapılsın mı?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Vazgeç'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Çıkış yap'),
+        ),
+      ],
+    ),
+  );
+  if (onay != true) return;
 
-  final String eposta;
-  final String kediAdi;
-  final int gunlukHedef;
+  await oturumuKapat();
+  if (!context.mounted) return;
 
-  Future<void> _cikisYap(BuildContext context) async {
-    final bool? onay = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Çıkış yapılsın mı?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Çıkış yap'),
-          ),
-        ],
-      ),
-    );
-    if (onay != true || !context.mounted) return;
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(builder: (context) => const GirisSayfasi()),
+    (route) => false,
+  );
+}
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const GirisSayfasi()),
-      (route) => false,
-    );
+class ProfilSayfasi extends StatefulWidget {
+  const ProfilSayfasi({super.key});
+
+  @override
+  State<ProfilSayfasi> createState() => _ProfilSayfasiState();
+}
+
+class _ProfilSayfasiState extends State<ProfilSayfasi> {
+  late Future<Map<String, dynamic>> _profil;
+
+  @override
+  void initState() {
+    super.initState();
+    _profil = profilGetir();
+  }
+
+  void _yenile() {
+    setState(() {
+      _profil = profilGetir();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => Scaffold.of(context).openDrawer(),
+          icon: const Icon(Icons.menu),
+        ),
         title: const Text('Profil'),
         backgroundColor: Colors.orange[200],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          CircleAvatar(
-            radius: 60,
-            backgroundColor: Colors.orange.shade100,
-            child: Image.asset('assets/images/kedi_mutlu.png', width: 100),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            kediAdi,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.email),
-                  title: const Text('E-posta'),
-                  subtitle: Text(eposta),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.flag),
-                  title: const Text('Günlük hedef'),
-                  subtitle: Text('$gunlukHedef adım'),
-                ),
-                const ListTile(
-                  leading: Icon(Icons.badge),
-                  title: Text('Rol'),
-                  subtitle: Text('Kullanıcı'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed: () => _cikisYap(context),
-            icon: const Icon(Icons.logout),
-            label: const Text('Çıkış yap'),
-          ),
+        actions: [
+          IconButton(onPressed: _yenile, icon: const Icon(Icons.refresh)),
         ],
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _profil,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Profil bilgileri alınamadı'),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: _yenile,
+                    child: const Text('Tekrar dene'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final Map<String, dynamic> profil = snapshot.data!;
+          final String rol = profil['rol'] == 'yonetici'
+              ? 'Yönetici'
+              : 'Kullanıcı';
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              CircleAvatar(
+                radius: 60,
+                backgroundColor: Colors.orange.shade100,
+                child: Image.asset('assets/images/kedi_mutlu.png', width: 100),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                profil['kedi']['ad'],
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.person),
+                      title: const Text('Ad'),
+                      subtitle: Text(profil['ad']),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.email),
+                      title: const Text('E-posta'),
+                      subtitle: Text(profil['eposta']),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.flag),
+                      title: const Text('Günlük hedef'),
+                      subtitle: Text('${profil['gunlukHedef']} adım'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.badge),
+                      title: const Text('Rol'),
+                      subtitle: Text(rol),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: () => cikisYap(context),
+                icon: const Icon(Icons.logout),
+                label: const Text('Çıkış yap'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

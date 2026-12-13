@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
-import 'aksesuarlar_sayfasi.dart';
+import 'api_servisi.dart';
 import 'duzenle_sayfasi.dart';
-import 'gecmis_sayfasi.dart';
 import 'giris_sayfasi.dart';
-import 'profil_sayfasi.dart';
+import 'iskelet.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final String? token = await kayitliToken();
+  runApp(MyApp(girisYapildi: token != null));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, required this.girisYapildi});
+
+  final bool girisYapildi;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +22,7 @@ class MyApp extends StatelessWidget {
       title: 'Adım Sayar',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.orange),
-      home: const GirisSayfasi(),
+      home: girisYapildi ? const Iskelet() : const GirisSayfasi(),
     );
   }
 }
@@ -79,9 +82,7 @@ const List<Aksesuar> aksesuarlar = [
 ];
 
 class AnaSayfa extends StatefulWidget {
-  const AnaSayfa({super.key, required this.eposta});
-
-  final String eposta;
+  const AnaSayfa({super.key});
 
   @override
   State<AnaSayfa> createState() => _AnaSayfaState();
@@ -215,47 +216,13 @@ class _AnaSayfaState extends State<AnaSayfa> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => Scaffold.of(context).openDrawer(),
+          icon: const Icon(Icons.menu),
+        ),
         title: const Text('Adım Sayar'),
         backgroundColor: Colors.orange[200],
         actions: [
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      GecmisSayfasi(gunlukHedef: _gunlukHedef),
-                ),
-              );
-            },
-            icon: const Icon(Icons.history),
-          ),
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AksesuarlarSayfasi(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.storefront),
-          ),
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProfilSayfasi(
-                    eposta: widget.eposta,
-                    kediAdi: _kediAdi,
-                    gunlukHedef: _gunlukHedef,
-                  ),
-                ),
-              );
-            },
-            icon: const Icon(Icons.person),
-          ),
           IconButton(
             onPressed: _duzenlemeSayfasiniAc,
             icon: const Icon(Icons.edit),

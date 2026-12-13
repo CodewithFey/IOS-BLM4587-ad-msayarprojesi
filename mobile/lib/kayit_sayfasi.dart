@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'api_servisi.dart';
+
 class KayitSayfasi extends StatefulWidget {
   const KayitSayfasi({super.key});
 
@@ -13,6 +15,7 @@ class _KayitSayfasiState extends State<KayitSayfasi> {
   final _epostaController = TextEditingController();
   final _sifreController = TextEditingController();
   final _sifreTekrarController = TextEditingController();
+  bool _yukleniyor = false;
 
   @override
   void dispose() {
@@ -23,8 +26,26 @@ class _KayitSayfasiState extends State<KayitSayfasi> {
     super.dispose();
   }
 
-  void _kayitOl() {
+  Future<void> _kayitOl() async {
     if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _yukleniyor = true;
+    });
+    final String? hata = await kayitOl(
+      _adController.text.trim(),
+      _epostaController.text.trim(),
+      _sifreController.text,
+    );
+    if (!mounted) return;
+    setState(() {
+      _yukleniyor = false;
+    });
+
+    if (hata != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hata)));
+      return;
+    }
 
     Navigator.pop(context, _epostaController.text.trim());
   }
@@ -111,8 +132,14 @@ class _KayitSayfasiState extends State<KayitSayfasi> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _kayitOl,
-                  child: const Text('Kayıt ol'),
+                  onPressed: _yukleniyor ? null : _kayitOl,
+                  child: _yukleniyor
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Kayıt ol'),
                 ),
               ),
             ],

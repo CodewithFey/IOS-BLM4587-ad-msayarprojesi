@@ -23,12 +23,13 @@ Adım Sayar, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için Flutter il
 - Aksesuarları ekleyen, listeleyen, güncelleyen ve silen Web API
 - API'de JWT ile giriş, şifrelerin hash'lenmesi ve roller (yönetici, kullanıcı)
 - API'yi tarayıcıdan denemek için Swagger sayfası
+- Yönetici paneli: yönetici uygulamadan aksesuar ve görev ekleyip düzenleyebiliyor ve silebiliyor
+- Girilen bilgilerin hem uygulamada hem API'de kontrol edilmesi
 
 Sonraki haftalarda eklenecekler:
 
 - Telefonun sensöründen gerçek adım okuma
 - Yürüdükçe puan kazanma ve puanla kediye aksesuar alma
-- Yöneticinin aksesuar ve görevleri ekleyip düzenleyebilmesi
 
 ## Kullanılan teknolojiler
 
@@ -51,6 +52,9 @@ mobile/              Flutter uygulaması
   lib/duzenle_sayfasi.dart   kedi adı ve hedef formu
   lib/gecmis_sayfasi.dart    adım geçmişi
   lib/aksesuarlar_sayfasi.dart   mağaza (aksesuar listesi)
+  lib/yonetici_sayfasi.dart  yönetici paneli (aksesuar ve görev listeleri)
+  lib/aksesuar_formu.dart    aksesuar ekleme ve düzenleme formu
+  lib/gorev_formu.dart       görev ekleme ve düzenleme formu
   assets/images/         kedi ve aksesuar görselleri
 api/                 Web API
   index.js               uç noktalar
@@ -98,6 +102,9 @@ API `http://localhost:3000` adresinde çalışır. Mobil uygulama Android emüla
 | `PUT /api/aksesuarlar/:id` | Aksesuarı günceller | Yönetici |
 | `DELETE /api/aksesuarlar/:id` | Aksesuarı siler | Yönetici |
 | `GET /api/gorevler` | Görevler | Herkes |
+| `POST /api/gorevler` | Yeni görev ekler | Yönetici |
+| `PUT /api/gorevler/:id` | Görevi günceller | Yönetici |
+| `DELETE /api/gorevler/:id` | Görevi siler | Yönetici |
 | `/resimler/...` | Aksesuar görselleri | Herkes |
 
 Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com` / `yonetici123`. Swagger'da önce bu hesapla giriş yapıp dönen token'ı **Authorize** butonuna yazınca yönetici işlemleri denenebiliyor.
@@ -113,6 +120,7 @@ Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com`
 | 5 | Elif Feyza Güneş | Adım geçmişi ve aksesuar listesi ekranları, aksesuar CRUD, Swagger |
 | 6 | Elif Feyza Güneş | Giriş, kayıt ve profil ekranları, sayfalar arası geçiş, JWT ve roller |
 | 7 | Yusuf Tarlak | Alt menü ve yan menü, uygulamanın API'ye bağlanması, girişin saklanması |
+| 8 | Yusuf Tarlak | Yönetici ekranları, aksesuar ve görev formları, doğrulama, görev CRUD |
 
 ### Hafta 1
 
@@ -184,3 +192,15 @@ Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com`
 - Android'de uygulamanın internete çıkabilmesi için AndroidManifest.xml'e INTERNET izni ekledik.
 
 <img src="ekran_goruntuleri/hafta7_ana.png" width="220"> <img src="ekran_goruntuleri/hafta7_menu.png" width="220"> <img src="ekran_goruntuleri/hafta7_profil.png" width="220">
+
+### Hafta 8
+
+- Yönetici ekranlarını ekledik. Giriş yapınca kullanıcının rolü de telefonda saklanıyor. Rol yönetici ise yan menüde Yönetici Paneli çıkıyor, normal kullanıcılar bu seçeneği görmüyor.
+- Yönetici Paneli'nde TabBar ile Aksesuarlar ve Görevler sekmeleri var. Listeler API'den geliyor. Bir satıra dokununca düzenleme formu açılıyor, sağ alttaki + butonuyla yeni kayıt ekleniyor, çöp kutusu simgesiyle silinmeden önce onay soruluyor.
+- Aksesuar ve görev formlarını yaptık. Bölge ve resim DropdownButtonFormField ile seçiliyor, seçilen resmin önizlemesi formun üstünde görünüyor. Form kaydedilince Navigator.pop ile listeye dönülüyor ve liste yenileniyor.
+- Doğrulama ekledik. Formlarda ad ve başlık en az 3 harf olmalı, fiyat 0 ile 5000, hedef adım 1000 ile 50000, ödül puanı 1 ile 1000 arasında olmalı. Hatalar yazarken anında gösteriliyor. API de aynı kuralları ayrıca kontrol ediyor, hatalı bilgide 400 ve mesajını döndürüyor, bu mesaj uygulamada SnackBar ile çıkıyor.
+- API'ye görev ekleme (POST), güncelleme (PUT) ve silme (DELETE) uç noktalarını ekledik. Bunları da sadece yönetici kullanabiliyor. Swagger belgesini yeni uç noktalarla güncelledik.
+
+<img src="ekran_goruntuleri/hafta8_menu.png" width="220"> <img src="ekran_goruntuleri/hafta8_panel.png" width="220"> <img src="ekran_goruntuleri/hafta8_gorevler.png" width="220"> <img src="ekran_goruntuleri/hafta8_form.png" width="220">
+
+<img src="ekran_goruntuleri/hafta8_swagger.png" width="600">

@@ -57,6 +57,22 @@ function aksesuarKontrol(veri) {
   return null;
 }
 
+function gorevKontrol(veri) {
+  if (!veri) {
+    return 'Görev bilgileri gönderilmedi';
+  }
+  if (typeof veri.baslik !== 'string' || veri.baslik.trim().length < 3) {
+    return 'Görev başlığı en az 3 harf olmalı';
+  }
+  if (!Number.isInteger(veri.hedefAdim) || veri.hedefAdim < 1000 || veri.hedefAdim > 50000) {
+    return 'Hedef adım 1000 ile 50000 arasında bir tam sayı olmalı';
+  }
+  if (!Number.isInteger(veri.odulPuani) || veri.odulPuani < 1 || veri.odulPuani > 1000) {
+    return 'Ödül puanı 1 ile 1000 arasında bir tam sayı olmalı';
+  }
+  return null;
+}
+
 app.get('/', (req, res) => {
   res.send('Adım Sayar API çalışıyor');
 });
@@ -256,6 +272,73 @@ app.get('/api/gorevler', async (req, res) => {
     orderBy: { hedefAdim: 'asc' },
   });
   res.json(gorevler);
+});
+
+app.post('/api/gorevler', girisKontrol, yoneticiKontrol, async (req, res) => {
+  const hata = gorevKontrol(req.body);
+  if (hata) {
+    return res.status(400).json({ mesaj: hata });
+  }
+
+  const yeniGorev = await prisma.gorev.create({
+    data: {
+      baslik: req.body.baslik.trim(),
+      hedefAdim: req.body.hedefAdim,
+      odulPuani: req.body.odulPuani,
+    },
+  });
+
+  res.status(201).json(yeniGorev);
+});
+
+app.put('/api/gorevler/:id', girisKontrol, yoneticiKontrol, async (req, res) => {
+  const id = Number(req.params.id);
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ mesaj: 'Geçersiz id' });
+  }
+
+  const hata = gorevKontrol(req.body);
+  if (hata) {
+    return res.status(400).json({ mesaj: hata });
+  }
+
+  const gorev = await prisma.gorev.findUnique({
+    where: { id: id },
+  });
+  if (!gorev) {
+    return res.status(404).json({ mesaj: 'Görev bulunamadı' });
+  }
+
+  const guncelGorev = await prisma.gorev.update({
+    where: { id: id },
+    data: {
+      baslik: req.body.baslik.trim(),
+      hedefAdim: req.body.hedefAdim,
+      odulPuani: req.body.odulPuani,
+    },
+  });
+
+  res.json(guncelGorev);
+});
+
+app.delete('/api/gorevler/:id', girisKontrol, yoneticiKontrol, async (req, res) => {
+  const id = Number(req.params.id);
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ mesaj: 'Geçersiz id' });
+  }
+
+  const gorev = await prisma.gorev.findUnique({
+    where: { id: id },
+  });
+  if (!gorev) {
+    return res.status(404).json({ mesaj: 'Görev bulunamadı' });
+  }
+
+  await prisma.gorev.delete({
+    where: { id: id },
+  });
+
+  res.json({ mesaj: 'Görev silindi' });
 });
 
 app.listen(port, () => {

@@ -3,7 +3,7 @@
   "info": {
     "title": "Adım Sayar API",
     "version": "1.0.0",
-    "description": "Adım Sayar uygulamasının kullanıcı, aksesuar ve görev uç noktaları. Aksesuar ekleme, güncelleme ve silme için yönetici olarak giriş yapıp Authorize ile token girilmeli."
+    "description": "Adım Sayar uygulamasının kullanıcı, aksesuar ve görev uç noktaları. Aksesuar ve görev ekleme, güncelleme ve silme için yönetici olarak giriş yapıp Authorize ile token girilmeli."
   },
   "servers": [
     {
@@ -300,6 +300,134 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Görevler"
+        ],
+        "summary": "Yeni görev ekler (yönetici)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GorevGirdisi"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Görev eklendi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gorev"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Eksik ya da hatalı bilgi"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          },
+          "403": {
+            "description": "Yönetici değil"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/gorevler/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Görevin numarası",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "put": {
+        "tags": [
+          "Görevler"
+        ],
+        "summary": "Görevi günceller (yönetici)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GorevGirdisi"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Görev güncellendi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gorev"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz id ya da hatalı bilgi"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          },
+          "403": {
+            "description": "Yönetici değil"
+          },
+          "404": {
+            "description": "Görev bulunamadı"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Görevler"
+        ],
+        "summary": "Görevi siler (yönetici)",
+        "responses": {
+          "200": {
+            "description": "Görev silindi"
+          },
+          "400": {
+            "description": "Geçersiz id"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          },
+          "403": {
+            "description": "Yönetici değil"
+          },
+          "404": {
+            "description": "Görev bulunamadı"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     }
   },
@@ -380,6 +508,32 @@
           "odulPuani": {
             "type": "integer",
             "example": 10
+          }
+        }
+      },
+      "GorevGirdisi": {
+        "type": "object",
+        "required": [
+          "baslik",
+          "hedefAdim",
+          "odulPuani"
+        ],
+        "properties": {
+          "baslik": {
+            "type": "string",
+            "example": "Akşam yürüyüşü"
+          },
+          "hedefAdim": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 50000,
+            "example": 7500
+          },
+          "odulPuani": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "example": 80
           }
         }
       },

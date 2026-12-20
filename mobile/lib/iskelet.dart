@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'aksesuarlar_sayfasi.dart';
+import 'api_servisi.dart';
 import 'gecmis_sayfasi.dart';
 import 'main.dart';
 import 'profil_sayfasi.dart';
+import 'yonetici_sayfasi.dart';
 
 class Iskelet extends StatefulWidget {
   const Iskelet({super.key});
@@ -14,6 +16,21 @@ class Iskelet extends StatefulWidget {
 
 class _IskeletState extends State<Iskelet> {
   int _seciliSayfa = 0;
+  bool _yonetici = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _rolunuOku();
+  }
+
+  Future<void> _rolunuOku() async {
+    final bool yonetici = await yoneticiMi();
+    if (!mounted) return;
+    setState(() {
+      _yonetici = yonetici;
+    });
+  }
 
   final List<Widget> _sayfalar = const [
     AnaSayfa(),
@@ -72,6 +89,20 @@ class _IskeletState extends State<Iskelet> {
               selected: _seciliSayfa == 3,
               onTap: () => _sayfayaGit(3),
             ),
+            if (_yonetici)
+              ListTile(
+                leading: const Icon(Icons.admin_panel_settings),
+                title: const Text('Yönetici Paneli'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const YoneticiSayfasi(),
+                    ),
+                  );
+                },
+              ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.info_outline),

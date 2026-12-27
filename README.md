@@ -5,16 +5,16 @@ https://drive.google.com/drive/folders/1zSl2M00bTJASomJb_jMOkBy8AcSfY7Ns
 
 Adım Sayar, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için Flutter ile geliştirdiğimiz dönem projesi. Günlük yürüyüşü daha eğlenceli hale getirmek için sanal kedi temalı bir adım sayar. Kullanıcının bir kedisi var ve kedinin ruh hali atılan adımlara göre değişiyor. Hedefe yaklaştıkça kedi mutlu oluyor.
 
-<img src="ekran_goruntuleri/hafta7_ana.png" width="220">
+<img src="ekran_goruntuleri/hafta9_ana.png" width="220">
 
 ## Özellikler
 
-Şu an olanlar:
-
+- Telefonun hareket sensöründen adım sayma, adımların veritabanına kaydedilmesi
+- Görevleri tamamlayınca puan kazanma ve puanla kediye aksesuar alma
 - Günlük adım, hedef, kalan adım ve tamamlanma yüzdesi
 - Yüzdeye göre değişen kedi görseli ve mesajı
-- Günlük hedefi butonlarla değiştirme, adım ekleme ve sıfırlama
-- Kediye baş, yüz ve boyun için aksesuar takma
+- Günlük hedefi butonlarla değiştirme
+- Kediye baş, yüz ve boyun için satın alınan aksesuarları takma
 - Kedinin adını ve günlük hedefi değiştirmek için form ekranı
 - Adım geçmişi ve mağaza ekranları
 - Giriş, kayıt ve profil ekranları
@@ -26,18 +26,14 @@ Adım Sayar, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için Flutter il
 - Yönetici paneli: yönetici uygulamadan aksesuar ve görev ekleyip düzenleyebiliyor ve silebiliyor
 - Girilen bilgilerin hem uygulamada hem API'de kontrol edilmesi
 
-Sonraki haftalarda eklenecekler:
-
-- Telefonun sensöründen gerçek adım okuma
-- Yürüdükçe puan kazanma ve puanla kediye aksesuar alma
-
 ## Kullanılan teknolojiler
 
 | Bölüm | Teknoloji |
 |---|---|
-| Mobil uygulama | Flutter, Dart, http, shared_preferences |
+| Mobil uygulama | Flutter, Dart, http, shared_preferences, sensors_plus |
 | Web API | Node.js, Express, Swagger, JWT (jsonwebtoken), bcryptjs |
 | Veritabanı | PostgreSQL, Prisma |
+| Testler | flutter_test, node:test |
 
 ## Klasörler
 
@@ -45,6 +41,7 @@ Sonraki haftalarda eklenecekler:
 mobile/              Flutter uygulaması
   lib/main.dart          uygulamanın başlangıcı ve ana sayfa
   lib/iskelet.dart       alt menü ve yan menü
+  lib/adim_sayaci.dart   sensör değerlerinden adım bulan sınıf
   lib/api_servisi.dart   API'ye istek atan fonksiyonlar
   lib/giris_sayfasi.dart     giriş ekranı
   lib/kayit_sayfasi.dart     kayıt ekranı
@@ -55,9 +52,12 @@ mobile/              Flutter uygulaması
   lib/yonetici_sayfasi.dart  yönetici paneli (aksesuar ve görev listeleri)
   lib/aksesuar_formu.dart    aksesuar ekleme ve düzenleme formu
   lib/gorev_formu.dart       görev ekleme ve düzenleme formu
+  test/                  mobil testler
   assets/images/         kedi ve aksesuar görselleri
 api/                 Web API
   index.js               uç noktalar
+  puan.js                görev ve satın alma kuralları
+  test/                  API testleri
   swagger.json           Swagger belgesi
   prisma/schema.prisma   tablolar
   prisma/seed.js         başlangıç verileri
@@ -91,16 +91,29 @@ npm start
 
 API `http://localhost:3000` adresinde çalışır. Mobil uygulama Android emülatöründe API'ye `http://10.0.2.2:3000` adresinden bağlanır, bu yüzden uygulamayı açmadan önce API çalışıyor olmalı. Uç noktalar `http://localhost:3000/api-docs` adresindeki Swagger sayfasından denenebilir.
 
+Testler:
+
+```
+cd mobile
+flutter test
+
+cd api
+npm test
+```
+
 | Uç nokta | Açıklama | Kimler |
 |---|---|---|
 | `POST /api/kayit` | Yeni kullanıcı kaydeder | Herkes |
 | `POST /api/giris` | Giriş yapar, JWT token döndürür | Herkes |
 | `GET /api/profil` | Giriş yapan kullanıcının bilgileri | Giriş yapan |
+| `GET /api/adimlar` | Kullanıcının son 7 adım kaydı | Giriş yapan |
+| `POST /api/adimlar` | Bugüne adım ekler, tamamlanan görevlerin puanını verir | Giriş yapan |
 | `GET /api/aksesuarlar` | Bütün aksesuarlar | Herkes |
 | `GET /api/aksesuarlar/:id` | Tek bir aksesuar | Herkes |
 | `POST /api/aksesuarlar` | Yeni aksesuar ekler | Yönetici |
 | `PUT /api/aksesuarlar/:id` | Aksesuarı günceller | Yönetici |
 | `DELETE /api/aksesuarlar/:id` | Aksesuarı siler | Yönetici |
+| `POST /api/aksesuarlar/:id/satin-al` | Aksesuarı puanla satın alır | Giriş yapan |
 | `GET /api/gorevler` | Görevler | Herkes |
 | `POST /api/gorevler` | Yeni görev ekler | Yönetici |
 | `PUT /api/gorevler/:id` | Görevi günceller | Yönetici |
@@ -121,6 +134,7 @@ Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com`
 | 6 | Elif Feyza Güneş | Giriş, kayıt ve profil ekranları, sayfalar arası geçiş, JWT ve roller |
 | 7 | Yusuf Tarlak | Alt menü ve yan menü, uygulamanın API'ye bağlanması, girişin saklanması |
 | 8 | Yusuf Tarlak | Yönetici ekranları, aksesuar ve görev formları, doğrulama, görev CRUD |
+| 9 | Elif Feyza Güneş | Sensörden adım sayma, puan kazanma, aksesuar satın alma, testler |
 
 ### Hafta 1
 
@@ -204,3 +218,15 @@ Seed ile denemek için bir yönetici hesabı oluşuyor: `yonetici@adimsayar.com`
 <img src="ekran_goruntuleri/hafta8_menu.png" width="220"> <img src="ekran_goruntuleri/hafta8_panel.png" width="220"> <img src="ekran_goruntuleri/hafta8_gorevler.png" width="220"> <img src="ekran_goruntuleri/hafta8_form.png" width="220">
 
 <img src="ekran_goruntuleri/hafta8_swagger.png" width="600">
+
+### Hafta 9
+
+- Adımları artık telefonun hareket sensöründen (ivmeölçer) sayıyoruz. sensors_plus paketiyle gelen x, y, z değerlerinden sallanmanın büyüklüğünü hesaplıyoruz, 12'yi geçince bir adım sayılıyor. Aynı sallanma iki kez sayılmasın diye iki adım arasında en az 300 milisaniye olmalı. Sayım uygulama açıkken yapılıyor.
+- Adımlar her 10 adımda bir API'ye gönderilip veritabanına kaydediliyor, uygulama kapanınca kaybolmuyor. Geçmiş ekranı da örnek veri yerine bu kayıtları gösteriyor. +500 adım butonunu emülatörde denemek için bıraktık, adımlar puan kazandırdığı için sıfırlama butonunu kaldırdık.
+- Puan kazanma ekledik. Bugünkü adım bir görevin hedefine ulaşınca API ödül puanını kullanıcıya ekliyor ve uygulamada mesaj çıkıyor. Her görev günde bir kez puan veriyor. Görevler ve puan profil ekranında görünüyor.
+- Mağazadan puanla aksesuar alma ekledik. Almadan önce onay soruluyor, puan yetmiyorsa kaç puan eksik olduğu yazıyor. Ana sayfada artık sadece alınan aksesuarlar takılabiliyor. Satın alınmış bir aksesuarı yönetici silemiyor.
+- Testler yazdık. Mobilde adım sayma ve görev formu, API'de görev tamamlama ve satın alma kuralları test ediliyor.
+
+<img src="ekran_goruntuleri/hafta9_ana.png" width="220"> <img src="ekran_goruntuleri/hafta9_magaza.png" width="220"> <img src="ekran_goruntuleri/hafta9_profil.png" width="220"> <img src="ekran_goruntuleri/hafta9_gecmis.png" width="220">
+
+<img src="ekran_goruntuleri/hafta9_swagger.png" width="600">

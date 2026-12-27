@@ -4,7 +4,8 @@
   "description": "Adım Sayar uygulamasının Web API projesi",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

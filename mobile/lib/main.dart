@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+
+import 'adim_sayaci.dart';
 import 'api_servisi.dart';
 import 'duzenle_sayfasi.dart';
 import 'giris_sayfasi.dart';
@@ -27,62 +31,10 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class Aksesuar {
-  const Aksesuar({
-    required this.ad,
-    required this.bolge,
-    required this.resim,
-    required this.ikon,
-    required this.fiyat,
-  });
-
-  final String ad;
-  final String bolge;
-  final String resim;
-  final String ikon;
-  final int fiyat;
-}
-
-const List<Aksesuar> aksesuarlar = [
-  Aksesuar(
-    ad: 'Parti Şapkası',
-    bolge: 'bas',
-    resim: 'assets/images/aksesuar_parti_sapkasi.png',
-    ikon: 'assets/images/ikon_parti_sapkasi.png',
-    fiyat: 300,
-  ),
-  Aksesuar(
-    ad: 'Uyku Şapkası',
-    bolge: 'bas',
-    resim: 'assets/images/aksesuar_uyku_sapkasi.png',
-    ikon: 'assets/images/ikon_uyku_sapkasi.png',
-    fiyat: 120,
-  ),
-  Aksesuar(
-    ad: 'Çiçek Taç',
-    bolge: 'bas',
-    resim: 'assets/images/aksesuar_cicek_tac.png',
-    ikon: 'assets/images/ikon_cicek_tac.png',
-    fiyat: 250,
-  ),
-  Aksesuar(
-    ad: 'Gözlük',
-    bolge: 'yuz',
-    resim: 'assets/images/aksesuar_gozluk.png',
-    ikon: 'assets/images/ikon_gozluk.png',
-    fiyat: 400,
-  ),
-  Aksesuar(
-    ad: 'Kırmızı Fular',
-    bolge: 'boyun',
-    resim: 'assets/images/aksesuar_kirmizi_fular.png',
-    ikon: 'assets/images/ikon_kirmizi_fular.png',
-    fiyat: 700,
-  ),
-];
-
 class AnaSayfa extends StatefulWidget {
-  const AnaSayfa({super.key});
+  const AnaSayfa({super.key, required this.aksesuarlar});
+
+  final List<dynamic> aksesuarlar;
 
   @override
   State<AnaSayfa> createState() => _AnaSayfaState();
@@ -92,7 +44,75 @@ class _AnaSayfaState extends State<AnaSayfa> {
   String _kediAdi = 'Pati';
   int _adimSayisi = 0;
   int _gunlukHedef = 5000;
-  final Map<String, Aksesuar> _takilanlar = {};
+  int _bekleyenAdim = 0;
+  bool _kaydediliyor = false;
+  final Map<String, dynamic> _takilanlar = {};
+  final AdimSayaci _adimSayaci = AdimSayaci();
+  StreamSubscription<AccelerometerEvent>? _sensor;
+
+  @override
+  void initState() {
+    super.initState();
+    _bugunkuAdimiGetir();
+    _sensoruDinle();
+  }
+
+  @override
+  void dispose() {
+    _sensor?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _bugunkuAdimiGetir() async {
+    try {
+      final Map<String, dynamic> profil = await profilGetir();
+      if (!mounted) return;
+      setState(() {
+        _adimSayisi = profil['bugunkuAdim'] + _bekleyenAdim;
+      });
+    } catch (hata) {
+      if (!mounted) return;
+      _mesajGoster('Bugünkü adımlar yüklenemedi');
+    }
+  }
+
+  void _sensoruDinle() {
+    _sensor =
+        accelerometerEventStream(
+          samplingPeriod: SensorInterval.uiInterval,
+        ).listen(
+          (olay) {
+            if (_adimSayaci.adimMi(olay.x, olay.y, olay.z, DateTime.now())) {
+              _adimEkle(1);
+            }
+          },
+          onError: (hata) => _mesajGoster('Bu telefonda hareket sensörü yok'),
+          cancelOnError: true,
+        );
+  }
+
+  Future<void> _adimlariKaydet() async {
+    if (_kaydediliyor) return;
+    _kaydediliyor = true;
+
+    final int gonderilen = _bekleyenAdim;
+    final Map<String, dynamic>? sonuc = await adimKaydet(gonderilen);
+    _kaydediliyor = false;
+    if (!mounted || sonuc == null) return;
+
+    setState(() {
+      _bekleyenAdim = _bekleyenAdim - gonderilen;
+      _adimSayisi = sonuc['bugunkuAdim'] + _bekleyenAdim;
+    });
+    for (final gorev in sonuc['tamamlananGorevler']) {
+      _mesajGoster(
+        'Görev tamamlandı: ${gorev['baslik']}, +${gorev['odulPuani']} puan',
+      );
+    }
+    if (_bekleyenAdim >= 10) {
+      _adimlariKaydet();
+    }
+  }
 
   String _kediResmi(int yuzde) {
     if (yuzde == 0) {
@@ -117,7 +137,9 @@ class _AnaSayfaState extends State<AnaSayfa> {
   }
 
   void _mesajGoster(String mesaj) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mesaj)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mesaj), duration: const Duration(seconds: 2)),
+    );
   }
 
   void _hedefiArttir() {
@@ -140,22 +162,31 @@ class _AnaSayfaState extends State<AnaSayfa> {
     });
   }
 
-  void _adimEkle() {
+  void _adimEkle(int adet) {
     bool hedefeUlasmadi = _adimSayisi < _gunlukHedef;
     setState(() {
-      _adimSayisi = _adimSayisi + 500;
+      _adimSayisi = _adimSayisi + adet;
+      _bekleyenAdim = _bekleyenAdim + adet;
     });
     if (hedefeUlasmadi && _adimSayisi >= _gunlukHedef) {
       _mesajGoster('Tebrikler, bugünkü hedefine ulaştın!');
     }
+    if (_bekleyenAdim >= 10) {
+      _adimlariKaydet();
+    }
   }
 
-  void _aksesuarSec(Aksesuar aksesuar) {
+  bool _takiliMi(dynamic aksesuar) {
+    final takilan = _takilanlar[aksesuar['bolge']];
+    return takilan != null && takilan['id'] == aksesuar['id'];
+  }
+
+  void _aksesuarSec(dynamic aksesuar) {
     setState(() {
-      if (_takilanlar[aksesuar.bolge] == aksesuar) {
-        _takilanlar.remove(aksesuar.bolge);
+      if (_takiliMi(aksesuar)) {
+        _takilanlar.remove(aksesuar['bolge']);
       } else {
-        _takilanlar[aksesuar.bolge] = aksesuar;
+        _takilanlar[aksesuar['bolge']] = aksesuar;
       }
     });
   }
@@ -175,31 +206,6 @@ class _AnaSayfaState extends State<AnaSayfa> {
       _gunlukHedef = sonuc['gunlukHedef'];
     });
     _mesajGoster('Bilgiler kaydedildi');
-  }
-
-  Future<void> _sifirlamayiOnayla() async {
-    final bool? onay = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Adımlar sıfırlansın mı?'),
-        content: const Text('Bugünkü adım sayın 0 olacak.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sıfırla'),
-          ),
-        ],
-      ),
-    );
-    if (onay == true) {
-      setState(() {
-        _adimSayisi = 0;
-      });
-    }
   }
 
   @override
@@ -227,10 +233,6 @@ class _AnaSayfaState extends State<AnaSayfa> {
             onPressed: _duzenlemeSayfasiniAc,
             icon: const Icon(Icons.edit),
           ),
-          IconButton(
-            onPressed: _adimSayisi == 0 ? null : _sifirlamayiOnayla,
-            icon: const Icon(Icons.refresh),
-          ),
         ],
       ),
       body: Padding(
@@ -247,12 +249,11 @@ class _AnaSayfaState extends State<AnaSayfa> {
                     child: Stack(
                       children: [
                         Image.asset(_kediResmi(yuzde)),
-                        if (_takilanlar['boyun'] != null)
-                          Image.asset(_takilanlar['boyun']!.resim),
-                        if (_takilanlar['yuz'] != null)
-                          Image.asset(_takilanlar['yuz']!.resim),
-                        if (_takilanlar['bas'] != null)
-                          Image.asset(_takilanlar['bas']!.resim),
+                        for (String bolge in ['boyun', 'yuz', 'bas'])
+                          if (_takilanlar[bolge] != null)
+                            Image.asset(
+                              'assets/images/aksesuar_${_takilanlar[bolge]['resim']}',
+                            ),
                       ],
                     ),
                   ),
@@ -282,26 +283,29 @@ class _AnaSayfaState extends State<AnaSayfa> {
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
-                        onPressed: _adimEkle,
+                        onPressed: () => _adimEkle(500),
                         child: const Text('+500 adım'),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  if (widget.aksesuarlar.isEmpty)
+                    const Text('Mağazadan aldığın aksesuarlar burada görünür'),
+                  Wrap(
                     children: [
-                      for (Aksesuar aksesuar in aksesuarlar)
+                      for (final aksesuar in widget.aksesuarlar)
                         IconButton(
                           onPressed: () => _aksesuarSec(aksesuar),
-                          tooltip: aksesuar.ad,
+                          tooltip: aksesuar['ad'],
                           style: IconButton.styleFrom(
-                            backgroundColor:
-                                _takilanlar[aksesuar.bolge] == aksesuar
+                            backgroundColor: _takiliMi(aksesuar)
                                 ? Colors.orange.shade200
                                 : Colors.grey.shade100,
                           ),
-                          icon: Image.asset(aksesuar.ikon, width: 32),
+                          icon: Image.asset(
+                            'assets/images/ikon_${aksesuar['resim']}',
+                            width: 32,
+                          ),
                         ),
                     ],
                   ),

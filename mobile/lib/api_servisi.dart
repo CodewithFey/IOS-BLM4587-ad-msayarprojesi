@@ -74,6 +74,38 @@ Future<Map<String, dynamic>> profilGetir() async {
   return veri;
 }
 
+Future<List<dynamic>> adimlariGetir() async {
+  final String? token = await kayitliToken();
+  final cevap = await http.get(
+    Uri.parse('$apiAdresi/api/adimlar'),
+    headers: {'Authorization': 'Bearer $token'},
+  );
+
+  if (cevap.statusCode != 200) {
+    throw Exception('Adımlar alınamadı');
+  }
+  return jsonDecode(cevap.body);
+}
+
+Future<Map<String, dynamic>?> adimKaydet(int adim) async {
+  try {
+    final String? token = await kayitliToken();
+    final cevap = await http.post(
+      Uri.parse('$apiAdresi/api/adimlar'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'adim': adim}),
+    );
+
+    if (cevap.statusCode != 200) return null;
+    return jsonDecode(cevap.body);
+  } catch (hata) {
+    return null;
+  }
+}
+
 Future<List<dynamic>> aksesuarlariGetir() async {
   final cevap = await http.get(Uri.parse('$apiAdresi/api/aksesuarlar'));
 
@@ -92,7 +124,7 @@ Future<List<dynamic>> gorevleriGetir() async {
   return jsonDecode(cevap.body);
 }
 
-Future<String?> yoneticiIstegi(
+Future<String?> tokenliIstek(
   String yontem,
   String yol, [
   Map<String, dynamic>? bilgiler,
@@ -116,24 +148,28 @@ Future<String?> yoneticiIstegi(
   }
 }
 
+Future<String?> aksesuarSatinAl(int id) {
+  return tokenliIstek('POST', '/api/aksesuarlar/$id/satin-al');
+}
+
 Future<String?> aksesuarKaydet(Map<String, dynamic> bilgiler, int? id) {
   if (id == null) {
-    return yoneticiIstegi('POST', '/api/aksesuarlar', bilgiler);
+    return tokenliIstek('POST', '/api/aksesuarlar', bilgiler);
   }
-  return yoneticiIstegi('PUT', '/api/aksesuarlar/$id', bilgiler);
+  return tokenliIstek('PUT', '/api/aksesuarlar/$id', bilgiler);
 }
 
 Future<String?> aksesuarSil(int id) {
-  return yoneticiIstegi('DELETE', '/api/aksesuarlar/$id');
+  return tokenliIstek('DELETE', '/api/aksesuarlar/$id');
 }
 
 Future<String?> gorevKaydet(Map<String, dynamic> bilgiler, int? id) {
   if (id == null) {
-    return yoneticiIstegi('POST', '/api/gorevler', bilgiler);
+    return tokenliIstek('POST', '/api/gorevler', bilgiler);
   }
-  return yoneticiIstegi('PUT', '/api/gorevler/$id', bilgiler);
+  return tokenliIstek('PUT', '/api/gorevler/$id', bilgiler);
 }
 
 Future<String?> gorevSil(int id) {
-  return yoneticiIstegi('DELETE', '/api/gorevler/$id');
+  return tokenliIstek('DELETE', '/api/gorevler/$id');
 }

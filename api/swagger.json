@@ -3,7 +3,7 @@
   "info": {
     "title": "Adım Sayar API",
     "version": "1.0.0",
-    "description": "Adım Sayar uygulamasının kullanıcı, aksesuar ve görev uç noktaları. Aksesuar ve görev ekleme, güncelleme ve silme için yönetici olarak giriş yapıp Authorize ile token girilmeli."
+    "description": "Adım Sayar uygulamasının kullanıcı, adım, aksesuar ve görev uç noktaları. Adım kaydetme ve satın alma için giriş yapıp Authorize ile token girilmeli, aksesuar ve görev ekleme, güncelleme ve silme için yönetici olarak giriş yapılmalı."
   },
   "servers": [
     {
@@ -97,6 +97,59 @@
         "responses": {
           "200": {
             "description": "Kullanıcı bilgileri"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          }
+        }
+      }
+    },
+    "/api/adimlar": {
+      "get": {
+        "tags": [
+          "Adımlar"
+        ],
+        "summary": "Giriş yapan kullanıcının son 7 adım kaydını getirir",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Adım kayıtları"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Adımlar"
+        ],
+        "summary": "Bugünün kaydına adım ekler, tamamlanan görevlerin puanını verir",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdimGirdisi"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bugünkü adım, puan ve tamamlanan görevler"
+          },
+          "400": {
+            "description": "Adım sayısı hatalı"
           },
           "401": {
             "description": "Giriş yapılmamış ya da token geçersiz"
@@ -270,6 +323,9 @@
           },
           "404": {
             "description": "Aksesuar bulunamadı"
+          },
+          "409": {
+            "description": "Aksesuarı alan kullanıcılar var"
           }
         },
         "security": [
@@ -277,6 +333,44 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/api/aksesuarlar/{id}/satin-al": {
+      "post": {
+        "tags": [
+          "Aksesuarlar"
+        ],
+        "summary": "Aksesuarı puanla satın alır",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Aksesuar alındı"
+          },
+          "400": {
+            "description": "Puan yetmiyor ya da aksesuar zaten alınmış"
+          },
+          "401": {
+            "description": "Giriş yapılmamış ya da token geçersiz"
+          },
+          "404": {
+            "description": "Aksesuar bulunamadı"
+          }
+        }
       }
     },
     "/api/gorevler": {
@@ -606,6 +700,18 @@
           },
           "kullanici": {
             "$ref": "#/components/schemas/Kullanici"
+          }
+        }
+      },
+      "AdimGirdisi": {
+        "type": "object",
+        "required": [
+          "adim"
+        ],
+        "properties": {
+          "adim": {
+            "type": "integer",
+            "example": 500
           }
         }
       }

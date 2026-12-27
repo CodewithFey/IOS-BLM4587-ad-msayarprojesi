@@ -17,11 +17,13 @@ class Iskelet extends StatefulWidget {
 class _IskeletState extends State<Iskelet> {
   int _seciliSayfa = 0;
   bool _yonetici = false;
+  List<dynamic> _aksesuarlarim = [];
 
   @override
   void initState() {
     super.initState();
     _rolunuOku();
+    _aksesuarlarimiGetir();
   }
 
   Future<void> _rolunuOku() async {
@@ -32,12 +34,29 @@ class _IskeletState extends State<Iskelet> {
     });
   }
 
-  final List<Widget> _sayfalar = const [
-    AnaSayfa(),
-    GecmisSayfasi(gunlukHedef: 5000),
-    AksesuarlarSayfasi(),
-    ProfilSayfasi(),
-  ];
+  Future<void> _aksesuarlarimiGetir() async {
+    try {
+      final Map<String, dynamic> profil = await profilGetir();
+      if (!mounted) return;
+      setState(() {
+        _aksesuarlarim = profil['aksesuarlar'];
+      });
+    } catch (hata) {
+      return;
+    }
+  }
+
+  Widget _digerSayfa() {
+    if (_seciliSayfa == 1) {
+      return const GecmisSayfasi(gunlukHedef: 5000);
+    } else if (_seciliSayfa == 2) {
+      return AksesuarlarSayfasi(satinAlinca: _aksesuarlarimiGetir);
+    } else if (_seciliSayfa == 3) {
+      return const ProfilSayfasi();
+    } else {
+      return const SizedBox();
+    }
+  }
 
   void _sayfayaGit(int index) {
     Navigator.pop(context);
@@ -132,7 +151,13 @@ class _IskeletState extends State<Iskelet> {
           ],
         ),
       ),
-      body: IndexedStack(index: _seciliSayfa, children: _sayfalar),
+      body: IndexedStack(
+        index: _seciliSayfa == 0 ? 0 : 1,
+        children: [
+          AnaSayfa(aksesuarlar: _aksesuarlarim),
+          _digerSayfa(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _seciliSayfa,
         onDestinationSelected: (index) {

@@ -6,6 +6,7 @@ const swaggerUi = require('swagger-ui-express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const swaggerBelgesi = require('./swagger.json');
+const { tamamlananGorevler, satinAlmaKontrol } = require('./puan');
 
 const app = express();
 const prisma = new PrismaClient();
@@ -71,6 +72,11 @@ function gorevKontrol(veri) {
     return 'Ödül puanı 1 ile 1000 arasında bir tam sayı olmalı';
   }
   return null;
+}
+
+function bugununTarihi() {
+  const simdi = new Date();
+  return new Date(Date.UTC(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()));
 }
 
 app.get('/', (req, res) => {
@@ -157,11 +163,18 @@ app.post('/api/giris', async (req, res) => {
 app.get('/api/profil', girisKontrol, async (req, res) => {
   const kullanici = await prisma.kullanici.findUnique({
     where: { id: req.kullanici.id },
-    include: { kedi: true },
+    include: {
+      kedi: true,
+      aksesuarlar: { include: { aksesuar: true } },
+    },
   });
   if (!kullanici) {
     return res.status(404).json({ mesaj: 'Kullanıcı bulunamadı' });
   }
+
+  const bugunkuKayit = await prisma.adimKaydi.findFirst({
+    where: { kullaniciId: kullanici.id, tarih: bugununTarihi() },
+  });
 
   res.json({
     id: kullanici.id,
@@ -170,7 +183,64 @@ app.get('/api/profil', girisKontrol, async (req, res) => {
     rol: kullanici.rol,
     gunlukHedef: kullanici.gunlukHedef,
     puan: kullanici.puan,
+    bugunkuAdim: bugunkuKayit ? bugunkuKayit.adimSayisi : 0,
     kedi: kullanici.kedi,
+    aksesuarlar: kullanici.aksesuarlar.map((kayit) => kayit.aksesuar),
+  });
+});
+
+app.get('/api/adimlar', girisKontrol, async (req, res) => {
+  const kayitlar = await prisma.adimKaydi.findMany({
+    where: { kullaniciId: req.kullanici.id },
+    orderBy: { tarih: 'desc' },
+    take: 7,
+  });
+  res.json(kayitlar);
+});
+
+app.post('/api/adimlar', girisKontrol, async (req, res) => {
+  const { adim } = req.body || {};
+  if (!Number.isInteger(adim) || adim < 1 || adim > 50000) {
+    return res.status(400).json({ mesaj: 'Adım 1 ile 50000 arasında bir tam sayı olmalı' });
+  }
+
+  const kullaniciId = req.kullanici.id;
+  const tarih = bugununTarihi();
+  const kayit = await prisma.adimKaydi.findFirst({
+    where: { kullaniciId: kullaniciId, tarih: tarih },
+  });
+
+  const eskiAdim = kayit ? kayit.adimSayisi : 0;
+  const yeniAdim = eskiAdim + adim;
+
+  if (kayit) {
+    await prisma.adimKaydi.update({
+      where: { id: kayit.id },
+      data: { adimSayisi: yeniAdim },
+    });
+  } else {
+    await prisma.adimKaydi.create({
+      data: { tarih: tarih, adimSayisi: yeniAdim, kullaniciId: kullaniciId },
+    });
+  }
+
+  const gorevler = await prisma.gorev.findMany({ orderBy: { hedefAdim: 'asc' } });
+  const tamamlananlar = tamamlananGorevler(gorevler, eskiAdim, yeniAdim);
+
+  let kazanilanPuan = 0;
+  for (const gorev of tamamlananlar) {
+    kazanilanPuan = kazanilanPuan + gorev.odulPuani;
+  }
+
+  const kullanici = await prisma.kullanici.update({
+    where: { id: kullaniciId },
+    data: { puan: { increment: kazanilanPuan } },
+  });
+
+  res.json({
+    bugunkuAdim: yeniAdim,
+    puan: kullanici.puan,
+    tamamlananGorevler: tamamlananlar,
   });
 });
 
@@ -247,6 +317,46 @@ app.put('/api/aksesuarlar/:id', girisKontrol, yoneticiKontrol, async (req, res) 
   res.json(guncelAksesuar);
 });
 
+app.post('/api/aksesuarlar/:id/satin-al', girisKontrol, async (req, res) => {
+  const id = Number(req.params.id);
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ mesaj: 'Geçersiz id' });
+  }
+
+  const aksesuar = await prisma.aksesuar.findUnique({
+    where: { id: id },
+  });
+  if (!aksesuar) {
+    return res.status(404).json({ mesaj: 'Aksesuar bulunamadı' });
+  }
+
+  const kullanici = await prisma.kullanici.findUnique({
+    where: { id: req.kullanici.id },
+    include: { aksesuarlar: true },
+  });
+  if (!kullanici) {
+    return res.status(404).json({ mesaj: 'Kullanıcı bulunamadı' });
+  }
+
+  const alinmisMi = kullanici.aksesuarlar.some((kayit) => kayit.aksesuarId === id);
+  const hata = satinAlmaKontrol(kullanici.puan, aksesuar.fiyat, alinmisMi);
+  if (hata) {
+    return res.status(400).json({ mesaj: hata });
+  }
+
+  await prisma.$transaction([
+    prisma.kullanici.update({
+      where: { id: kullanici.id },
+      data: { puan: { decrement: aksesuar.fiyat } },
+    }),
+    prisma.kullaniciAksesuar.create({
+      data: { kullaniciId: kullanici.id, aksesuarId: id },
+    }),
+  ]);
+
+  res.status(201).json({ mesaj: 'Aksesuar alındı' });
+});
+
 app.delete('/api/aksesuarlar/:id', girisKontrol, yoneticiKontrol, async (req, res) => {
   const id = Number(req.params.id);
   if (Number.isNaN(id)) {
@@ -258,6 +368,13 @@ app.delete('/api/aksesuarlar/:id', girisKontrol, yoneticiKontrol, async (req, re
   });
   if (!aksesuar) {
     return res.status(404).json({ mesaj: 'Aksesuar bulunamadı' });
+  }
+
+  const alanSayisi = await prisma.kullaniciAksesuar.count({
+    where: { aksesuarId: id },
+  });
+  if (alanSayisi > 0) {
+    return res.status(409).json({ mesaj: 'Bu aksesuarı alan kullanıcılar var, silinemez' });
   }
 
   await prisma.aksesuar.delete({

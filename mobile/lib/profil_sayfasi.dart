@@ -41,16 +41,22 @@ class ProfilSayfasi extends StatefulWidget {
 
 class _ProfilSayfasiState extends State<ProfilSayfasi> {
   late Future<Map<String, dynamic>> _profil;
+  List<dynamic> _gorevler = [];
 
   @override
   void initState() {
     super.initState();
-    _profil = profilGetir();
+    _profil = _verileriGetir();
+  }
+
+  Future<Map<String, dynamic>> _verileriGetir() async {
+    _gorevler = await gorevleriGetir();
+    return profilGetir();
   }
 
   void _yenile() {
     setState(() {
-      _profil = profilGetir();
+      _profil = _verileriGetir();
     });
   }
 
@@ -132,10 +138,38 @@ class _ProfilSayfasiState extends State<ProfilSayfasi> {
                       subtitle: Text('${profil['gunlukHedef']} adım'),
                     ),
                     ListTile(
+                      leading: const Icon(Icons.star),
+                      title: const Text('Puan'),
+                      subtitle: Text('${profil['puan']}'),
+                    ),
+                    ListTile(
                       leading: const Icon(Icons.badge),
                       title: const Text('Rol'),
                       subtitle: Text(rol),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Bugünün görevleri',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              Card(
+                child: Column(
+                  children: [
+                    for (final gorev in _gorevler)
+                      ListTile(
+                        leading: Icon(
+                          Icons.flag,
+                          color: profil['bugunkuAdim'] >= gorev['hedefAdim']
+                              ? Colors.orange
+                              : Colors.grey,
+                        ),
+                        title: Text(gorev['baslik']),
+                        subtitle: Text('${gorev['hedefAdim']} adım'),
+                        trailing: Text('+${gorev['odulPuani']} puan'),
+                      ),
                   ],
                 ),
               ),
